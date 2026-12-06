@@ -25,7 +25,7 @@ collections:
             fields:
               - { name: "title", label: "שם האתר (מה שאחרי ' - ' יוצג בשורה קטנה)", widget: "string" }
               - { name: "tagline", label: "משפט פתיחה לתלמידים", widget: "text" }
-              - { name: "stripHint", label: "הסבר מתחת לפס הצבעוני", widget: "string" }
+              - { name: "stripHint", label: "הסבר מתחת לחמשת הכפתורים", widget: "string" }
               - { name: "studentsHeading", label: "כותרת רשימת התחנות", widget: "string" }
               - { name: "bingoLabel", label: "שם הבינגו", widget: "string" }
               - { name: "bingoStudentText", label: "הסבר הבינגו לתלמידים", widget: "text" }
@@ -50,6 +50,7 @@ collections:
               - { name: "gameType", label: "סוג המשחק (לא לשנות)", widget: "hidden" }
               - { name: "order", label: "מספר התחנה", widget: "number", value_type: "int" }
               - { name: "studentTitle", label: "שם התחנה לתלמידים", widget: "string" }
+              - { name: "shortName", label: "שם קצר (בשורת הקישורים למעלה)", widget: "string" }
               - { name: "title", label: "שם היצירה", widget: "string" }
               - { name: "composer", label: "מלחין / מקור", widget: "string" }
               - { name: "years", label: "שנים", widget: "string", required: false }

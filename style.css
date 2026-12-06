@@ -81,30 +81,34 @@ img { max-width: 100%; display: block; }
 
 .wrap { max-width: 1000px; margin: 0 auto; padding: 0 18px; }
 
-/* ---------- station colours ---------- */
-[data-unit="beethoven"]  { --accent: var(--c-beethoven); }
-[data-unit="samba"]      { --accent: var(--c-samba); }
-[data-unit="bumblebee"]  { --accent: var(--c-bumblebee); }
-[data-unit="takefive"]   { --accent: var(--c-takefive); }
-[data-unit="pentatonic"] { --accent: var(--c-pentatonic); }
-[data-unit="bingo"]      { --accent: var(--c-bingo); }
+/* ---------- one gold accent for every station (Lior, Dec 2026) ---------- */
+:root { --glow: 0 0 0 1px rgba(229, 169, 60, .55), 0 0 26px -2px rgba(229, 169, 60, .65), 0 0 60px -10px rgba(243, 201, 119, .55); }
 
-/* ---------- top bar ---------- */
+/* ---------- top bar + links to every page ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 58px;
-  background: linear-gradient(to bottom, rgba(10, 10, 12, .92), rgba(10, 10, 12, .6));
+  background: linear-gradient(to bottom, rgba(10, 10, 12, .94), rgba(10, 10, 12, .78));
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--glass-border);
 }
-.topbar a, .topbar button.link {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
-  text-decoration: none; font-weight: 500; background: none; border: 0; padding: 0; cursor: pointer; color: var(--text);
+.topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; }
+.topbar a.brand { font-weight: 800; color: var(--gold); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.topbar button.link {
+  display: inline-flex; align-items: center; min-height: 44px; background: none; border: 0; padding: 0 4px; cursor: pointer; color: var(--text); font-weight: 500;
 }
-.topbar a:hover, .topbar button.link:hover { color: var(--gold-soft); }
-.topbar .brand { font-weight: 800; color: var(--gold); }
 .mode-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); }
+.nav {
+  display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none;
+  scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+}
+.nav::-webkit-scrollbar { display: none; }
+.navlink {
+  flex: none; scroll-snap-align: start; white-space: nowrap; text-decoration: none;
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--glass-border); background: var(--glass); color: var(--text-dim); font-size: 15px; font-weight: 500;
+  transition: box-shadow .25s, border-color .25s, color .25s, background .25s;
+}
+.navlink.here { color: #1a1206; font-weight: 700; border-color: transparent; background: linear-gradient(135deg, var(--gold-soft), var(--gold) 55%, #b97f1e); }
 
 /* ---------- hero ---------- */
 .hero { padding: 46px 0 8px; text-align: center; }
@@ -144,12 +148,10 @@ img { max-width: 100%; display: block; }
   transition: transform .12s var(--ease), box-shadow .3s, border-color .3s;
 }
 .strip button::after { /* station colour line */
-  content: ""; position: absolute; inset-inline: 22%; bottom: 12px; height: 3px; border-radius: 3px; background: var(--accent);
+  content: ""; position: absolute; inset-inline: 22%; bottom: 12px; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, #b97f1e, var(--gold-soft), #b97f1e); box-shadow: 0 0 8px rgba(229, 169, 60, .6);
 }
-.strip button.hit {
-  transform: scale(.95); border-color: var(--accent);
-  box-shadow: 0 0 34px -6px var(--accent), inset 0 0 26px -10px var(--accent);
-}
+.strip button.hit { transform: scale(.95); }
 .strip-hint { font-size: 14px; color: var(--text-dim); margin: 0 0 30px; text-align: center; }
 
 /* ---------- station list ---------- */
@@ -369,3 +371,20 @@ details summary { color: var(--gold-soft); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- yellow backlight under the finger or the mouse (every button and link) ---------- */
+.strip button, .stations a, .navlink, .btn, .chip, .choice, .bingo button, .xylo button, .beat, .topbar a.brand {
+  transition: box-shadow .25s var(--ease), border-color .25s, background .25s, transform .12s var(--ease), color .25s;
+}
+.strip button:active, .strip button.hit, .stations a:active, .navlink:active, .btn:active, .chip:active, .choice:active, .bingo button:active {
+  box-shadow: var(--glow); border-color: rgba(229, 169, 60, .7);
+}
+.strip button.hit, .strip button:active { background: linear-gradient(180deg, rgba(229, 169, 60, .22), rgba(229, 169, 60, .06)); }
+@media (hover: hover) {
+  .strip button:hover, .stations a:hover, .navlink:hover, .btn:hover, .chip:hover, .choice:hover, .bingo button:hover {
+    box-shadow: var(--glow); border-color: rgba(229, 169, 60, .7);
+  }
+  .navlink:hover { color: var(--text); }
+  .strip button:hover { background: linear-gradient(180deg, rgba(229, 169, 60, .16), rgba(255, 255, 255, .02)); }
+}
+:focus-visible { box-shadow: var(--glow); }

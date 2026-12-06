@@ -213,16 +213,23 @@
     return renderHome(app);
   }
 
-  function topbar(teacher, backHref, backLabel) {
-    const right = backHref
-      ? `<a class="back" href="${backHref}">${ICON.back}<span>${esc(backLabel)}</span></a>`
-      : `<span class="brand">${esc(DATA.site.title)}</span>`;
-    const left = teacher
+  // Top bar on every page: the site name, and a row of links to every page.
+  function topbar(teacher) {
+    const here = location.hash || "#/";
+    const items = teacher
+      ? [["#/t", "פאנל המורה"]].concat(DATA.units.map((u) => ["#/t/u/" + u.id, u.shortName || u.studentTitle || u.title]), [["#/t/bingo", DATA.site.bingoLabel], ["#/", "דף התלמידים"]])
+      : [["#/", "בית"]].concat(DATA.units.map((u) => ["#/u/" + u.id, u.shortName || u.studentTitle || u.title]), [["#/bingo", DATA.site.bingoLabel], ["#/t", DATA.site.teacherLink]]);
+    const isHere = (h) => h === here || (h === "#/" && (here === "#" || here === "#/" || here === ""));
+    const links = items.map(([h, l]) => `<a class="navlink${isHere(h) ? " here" : ""}" href="${h}"${isHere(h) ? ' aria-current="page"' : ""}>${bidi(l)}</a>`).join("");
+    const tag = teacher
       ? `<span class="row"><span class="mode-tag"><span class="rec-dot"></span>מצב מורה</span><button class="link" type="button" id="logout">יציאה</button></span>`
       : "";
-    return `<header class="wrap topbar">${right}${left}</header>`;
+    return `<header class="topbar"><div class="wrap topbar-row"><a class="brand" href="${teacher ? "#/t" : "#/"}">${esc(String(DATA.site.title).split(" - ")[0])}</a>${tag}</div>
+      <nav class="wrap nav" aria-label="כל הדפים">${links}</nav></header>`;
   }
   function bindLogout(root) {
+    const cur = root.querySelector(".navlink.here");
+    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "center" });
     const b = $("#logout", root);
     if (b) b.addEventListener("click", () => { sessionStorage.removeItem(TEACHER_KEY); location.hash = "#/"; });
   }
@@ -255,7 +262,7 @@
   function renderHome(app) {
     const s = DATA.site;
     const words = String(s.title).split(" - ");
-    app.innerHTML = `
+    app.innerHTML = `${topbar(false)}
       <main class="wrap">
         <section class="hero">
           ${words[1] ? `<div class="hero-kicker"><span class="rec-dot"></span><span>${esc(words.slice(1).join(" - "))}</span></div>` : ""}
@@ -271,7 +278,8 @@
         ${stationList(false)}
         <footer class="foot"><span>${esc(s.credit)}</span><a href="#/t">${esc(s.teacherLink)}</a></footer>
       </main>`;
-    Sound.preload(["vln-spic", "perc:surdo", "perc:cowbell", "perc:ride"]);
+    bindLogout(app);
+    Sound.preload(["vln-spic", "vc-spic", "solo-vln", "xylo", "perc:surdo", "perc:cowbell", "perc:ride"]);
     $$(".strip button", app).forEach((b) => {
       b.addEventListener("pointerdown", () => {
         const g = b.dataset.g;
@@ -286,7 +294,7 @@
   /* ---------------- teacher gate + home ---------------- */
   function renderGate(app) {
     const s = DATA.site;
-    app.innerHTML = `${topbar(false, "#/", "לדף התלמידים")}
+    app.innerHTML = `${topbar(false)}
       <main class="wrap"><form class="gate" id="gate">
         <h1 class="section-title">${esc(s.teacherGateTitle)}</h1>
         <p>${esc(s.teacherGateText)}</p>
@@ -295,6 +303,7 @@
         <button class="btn big" type="submit">כניסה</button>
         <p class="status" id="gate-msg" hidden></p>
       </form></main>`;
+    bindLogout(app);
     $("#code").focus();
     $("#gate").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -311,7 +320,7 @@
 
   function renderTeacherHome(app) {
     const s = DATA.site;
-    app.innerHTML = `${topbar(true, "#/", "לדף התלמידים")}
+    app.innerHTML = `${topbar(true)}
       <main class="wrap">
         <section class="hero"><div class="hero-kicker"><span class="rec-dot"></span><span>${esc(DATA.site.title)}</span></div><h1><span class="gold">${esc(s.teacherGateTitle)}</span></h1><div class="hero-line" aria-hidden="true"></div><p>${esc(s.teacherIntro)}</p></section>
         ${stationList(true)}
@@ -340,7 +349,7 @@
         <h2>פעילויות לכיתה</h2><ol>${(u.activities || []).map(featureItem).join("")}</ol>
         <h2>המשחק</h2>
       </section>` : "";
-    app.innerHTML = `${topbar(teacher, back, teacher ? "פאנל המורה" : "כל התחנות")}
+    app.innerHTML = `${topbar(teacher)}
       <main class="wrap" data-unit="${esc(u.gameType)}">
         <header class="unit-head">
           <h1>${esc(teacher ? u.title : u.studentTitle || u.title)}</h1>
@@ -1009,7 +1018,7 @@
     }
     newBoard();
 
-    app.innerHTML = `${topbar(teacher, teacher ? "#/t" : "#/", teacher ? "פאנל המורה" : "כל התחנות")}
+    app.innerHTML = `${topbar(teacher)}
       <main class="wrap" data-unit="bingo">
         <header class="unit-head"><h1>${esc(s.bingoLabel)}</h1><p class="who">${esc(teacher ? "מגרילים שאלה, מקריאים, והתלמידים מסמנים את התשובה בלוח." : s.bingoStudentText)}</p></header>
         ${teacher ? `<section class="panel" id="caller"></section>` : ""}
