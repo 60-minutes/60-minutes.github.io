@@ -38,43 +38,55 @@
   /* ---------------- audio engine (recorded samples only) ---------------- */
   const Sound = (() => {
     let ctx = null, master = null;
-    const cache = new Map();
-    const ready = new Map();
+    const raw = new Map();      // url -> Promise<ArrayBuffer|null>  (downloaded, works before any tap)
+    const decoded = new Map();  // url -> Promise<AudioBuffer|null>  (needs the audio engine)
+    const ready = new Map();    // url -> AudioBuffer
     let overrides = {};
 
-    function context() {
+    // The audio engine is created only inside a tap/click, as iPhone and iPad require.
+    function ensure() {
       if (!ctx) {
         const C = window.AudioContext || window.webkitAudioContext;
         if (!C) return null;
-        ctx = new C();
+        try { ctx = new C({ latencyHint: "interactive" }); } catch (e) { ctx = new C(); }
         master = ctx.createGain();
         master.connect(ctx.destination);
+        raw.forEach((_, url) => decode(url)); // decode everything that was already downloaded
       }
       if (ctx.state !== "running") ctx.resume().catch(() => {});
       return ctx;
     }
-    function now() { const c = context(); return c ? c.currentTime : 0; }
+    const context = ensure;
+    function now() { return ctx ? ctx.currentTime : 0; }
 
-    function load(url) {
+    function fetchRaw(url) {
       if (!url) return Promise.resolve(null);
-      if (!cache.has(url)) {
-        const p = fetch(url)
-          .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-          .then((b) => new Promise((res, rej) => context().decodeAudioData(b, res, rej)))
-          .then((buf) => { ready.set(url, buf); return buf; })
-          .catch(() => null);
-        cache.set(url, p);
+      if (!raw.has(url)) {
+        raw.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null));
       }
-      return cache.get(url);
+      return raw.get(url);
+    }
+    function decode(url) {
+      if (!url) return Promise.resolve(null);
+      if (!ctx) return fetchRaw(url).then(() => null);
+      if (!decoded.has(url)) {
+        decoded.set(url, fetchRaw(url)
+          .then((ab) => ab ? new Promise((res) => {
+            // callback form also works on older Safari
+            const p = ctx.decodeAudioData(ab.slice(0), res, () => res(null));
+            if (p && p.catch) p.catch(() => res(null));
+          }) : null)
+          .then((buf) => { if (buf) ready.set(url, buf); return buf; }));
+      }
+      return decoded.get(url);
     }
 
     function start(buf, o) {
-      const c = context();
-      const t = Math.max(c.currentTime, o.when || 0);
-      const src = c.createBufferSource();
+      const t = Math.max(ctx.currentTime, o.when || 0);
+      const src = ctx.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = o.rate || 1;
-      const g = c.createGain();
+      const g = ctx.createGain();
       const vol = o.gain == null ? 1 : o.gain;
       g.gain.value = vol;
       src.connect(g);
@@ -90,10 +102,10 @@
     }
 
     function playUrl(url, o = {}) {
-      if (!context()) return;
+      if (!url || !ensure()) return;
       const buf = ready.get(url);
       if (buf) { start(buf, o); return; }
-      load(url).then((b) => { if (b && (!o.when || o.when > now() - 0.05)) start(b, o); });
+      decode(url).then((b) => { if (b && (!o.when || o.when > now() - 0.05)) start(b, o); });
     }
 
     const percUrl = (key) => overrides[key] || (window.SAMPLES.perc || {})[key];
@@ -116,7 +128,7 @@
         else if (window.SAMPLES[item]) urls.push(...Object.values(window.SAMPLES[item]));
         else urls.push(item);
       });
-      return Promise.all(urls.map(load));
+      return Promise.all(urls.map((u) => (ctx ? decode(u) : fetchRaw(u))));
     }
     function stopAll() {
       if (!ctx) return;
@@ -126,10 +138,21 @@
     }
     function setOverrides(o) { overrides = {}; for (const k in o || {}) if (o[k]) overrides[k] = o[k]; }
 
-    // Unlock audio on the first touch (iPad / iPhone need a gesture)
-    const unlock = () => { const c = context(); if (c) { const b = c.createBuffer(1, 1, 22050); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } };
-    document.addEventListener("pointerdown", unlock, { passive: true });
-    document.addEventListener("keydown", unlock, { passive: true });
+    // Unlock on every kind of tap. iPhone/iPad accept only touchend/click, and may suspend audio again
+    // after a phone call, so the listeners stay on. "playback" lets sound play even when the silent switch is on.
+    let silentPlayed = false;
+    function unlock() {
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      const c = ensure();
+      if (!c) return;
+      try { const b = c.createBuffer(1, 1, 22050); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
+      if (!silentPlayed) {
+        silentPlayed = true;
+        try { const a = new Audio("sounds/silence.mp3"); a.setAttribute("playsinline", ""); a.volume = 0.01; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      }
+    }
+    ["touchstart", "touchend", "pointerdown", "mousedown", "click", "keydown"].forEach((ev) =>
+      document.addEventListener(ev, unlock, { capture: true, passive: true }));
 
     return { context, now, perc, note, playUrl, preload, stopAll, setOverrides };
   })();
