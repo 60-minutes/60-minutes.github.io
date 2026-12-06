@@ -9,7 +9,7 @@ https://eldadlior-debug.github.io/Yom-Hakasha/
 - `index.html` - מעטפת הדף. `app.js` - כל המסכים והמשחקים. `style.css` - העיצוב.
 - `content/data.json` - כל הטקסטים: 5 התחנות, 20 שאלות הבינגו, משפטי Take Five, קוד המורה, החלפות צלילים.
 - `admin/config.yml` - אילו שדות מופיעים בפאנל הניהול.
-- `sounds/` + `sounds.js` - ההקלטות. מקור: VSCO 2 Community Edition (CC0), הקלטות של נגנים אמיתיים.
+- `sounds/` + `sounds.js` - ההקלטות. מקור: VSCO 2 Community Edition ו-Versilian Community Sample Library (ויברפון), שניהם CC0, הקלטות של נגנים אמיתיים.
 - `uploads/` - קבצים שמעלים דרך הפאנל (תמונות, הקלטות, PDF).
 - `files/bingo-print.pdf` - קובץ ההדפסה של הבינגו.
 - עיצוב: כמו אתר "אמנות הפולי" (Foley-art): רקע כהה 0A0A0C, זהב E5A93C, זכוכית, גרעיניות וויניֵט, Heebo + Cinzel.

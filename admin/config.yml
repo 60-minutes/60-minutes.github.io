@@ -97,3 +97,8 @@ collections:
               - { name: "ride", label: "מצילת רייד (Take Five)", widget: "file", required: false }
               - { name: "snare-tap", label: "תוף סנר (מכה קלה)", widget: "file", required: false }
               - { name: "timpani", label: "טימפני (סיום בטהובן ובינגו)", widget: "file", required: false }
+              - { name: "count-1", label: "ספירה בקול: 1 (Take Five, לפני שהמוזיקה מתחילה)", widget: "file", required: false }
+              - { name: "count-2", label: "ספירה בקול: 2 (Take Five, לפני שהמוזיקה מתחילה)", widget: "file", required: false }
+              - { name: "count-3", label: "ספירה בקול: 3 (Take Five, לפני שהמוזיקה מתחילה)", widget: "file", required: false }
+              - { name: "count-4", label: "ספירה בקול: 4 (Take Five, לפני שהמוזיקה מתחילה)", widget: "file", required: false }
+              - { name: "count-5", label: "ספירה בקול: 5 (Take Five, לפני שהמוזיקה מתחילה)", widget: "file", required: false }

@@ -240,7 +240,7 @@
     samba(t) { Sound.perc("surdo", { when: t, gain: 1 }); Sound.perc("cowbell", { when: t + 0.12, rate: 1.12, gain: 0.6 }); Sound.perc("cowbell", { when: t + 0.24, rate: 0.84, gain: 0.6 }); },
     bumblebee(t) { [81, 80, 79, 78, 77, 76].forEach((n, i) => Sound.note("solo-vln", n, { when: t + i * 0.075, gain: 0.7, dur: 0.09 })); },
     takefive(t) { [63, 66, 70].forEach((n) => Sound.note("piano", n, { when: t, gain: 0.55, dur: 0.9, release: 0.4 })); Sound.note("piano", 39, { when: t, gain: 0.6, dur: 0.9, release: 0.4 }); Sound.perc("ride", { when: t, gain: 0.35 }); },
-    pentatonic(t) { [72, 76, 79, 81].forEach((n, i) => Sound.note("xylo", n, { when: t + i * 0.11, gain: 0.7 })); }
+    pentatonic(t) { [72, 76, 79, 81].forEach((n, i) => Sound.note("vib", n, { when: t + i * 0.11, gain: 0.7 })); }
   };
 
   function stationList(teacher) {
@@ -279,11 +279,11 @@
         <footer class="foot"><span>${esc(s.credit)}</span><a href="#/t">${esc(s.teacherLink)}</a></footer>
       </main>`;
     bindLogout(app);
-    Sound.preload(["vln-spic", "vc-spic", "solo-vln", "xylo", "perc:surdo", "perc:cowbell", "perc:ride"]);
+    Sound.preload(["vln-spic", "vc-spic", "solo-vln", "vib", "perc:surdo", "perc:cowbell", "perc:ride"]);
     $$(".strip button", app).forEach((b) => {
       b.addEventListener("pointerdown", () => {
         const g = b.dataset.g;
-        Sound.preload(g === "takefive" ? ["piano"] : g === "pentatonic" ? ["xylo"] : g === "bumblebee" ? ["solo-vln"] : g === "beethoven" ? ["vc-spic"] : []);
+        Sound.preload(g === "takefive" ? ["piano"] : g === "pentatonic" ? ["vib"] : g === "bumblebee" ? ["solo-vln"] : g === "beethoven" ? ["vc-spic"] : []);
         if (SIGNATURE[g]) SIGNATURE[g](Sound.now() + 0.02);
         b.classList.add("hit");
         setTimeout(() => b.classList.remove("hit"), 140);
@@ -641,7 +641,7 @@
 
   /* ---------- 4. Take Five: meter machine + 3+2 dodge ---------- */
   GAMES.takefive = function (root) {
-    Sound.preload(["piano", "vln-pizz", "vc-spic", "perc:ride", "perc:surdo-soft", "perc:snare-tap", "perc:claves", "perc:shaker", "perc:surdo", "perc:woodblock-lo"]);
+    Sound.preload(["piano", "clar", "vc-pizz", "vln-pizz", "vc-spic", "perc:count-1", "perc:count-2", "perc:count-3", "perc:count-4", "perc:count-5", "perc:ride", "perc:surdo-soft", "perc:snare-tap", "perc:claves", "perc:shaker", "perc:surdo", "perc:woodblock-lo"]);
     const KEY = "yom_muzikali_meter_phrases_v3";
     const NAME = { 5: "five", 4: "four", 3: "three" };
     const ACC = { 5: [0, 3], 4: [0, 2], 3: [0] };
@@ -658,9 +658,9 @@
     root.innerHTML = `
       <section class="panel">
         <h2>משקלים במילים</h2>
-        <p class="lead">בחרו מוזיקה ומשקל, הפעילו, ומחאו כף על הפעימות המודגשות. אפשר גם לכתוב מילים משלכם.</p>
+        <p class="lead">בחרו מוזיקה ומשקל ולחצו "הפעילו". קודם סופרים יחד תיבה אחת, ואז המוזיקה נכנסת. מחאו כף על הפעימות המודגשות. אפשר גם לכתוב מילים משלכם.</p>
         <div class="chips" id="modes" style="margin-bottom:14px">
-          <button class="chip on" type="button" data-m="takefive">גרוב Take Five</button>
+          <button class="chip on" type="button" data-m="takefive">Take Five - המנגינה המפורסמת</button>
           <button class="chip" type="button" data-m="tension">מנגינת מתח</button>
           <button class="chip" type="button" data-m="pop">קצב שיר רגיל</button>
           <label class="chip" style="display:inline-flex;align-items:center;cursor:pointer">שיר מהמחשב<input type="file" id="file" accept="audio/*" class="sr-only"></label>
@@ -674,6 +674,7 @@
         <label class="slider sub" style="margin-bottom:14px"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
           <input type="range" id="bpm" min="70" max="200" value="150">
           <span class="ends"><span>איטי</span><span>מהיר</span></span></label>
+        <div class="countin" id="countin" aria-live="polite" hidden></div>
         <div class="beats" id="beats" style="margin-bottom:12px"></div>
         <div class="chips" id="phr" style="margin-bottom:12px"></div>
         <details class="sub" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:700;min-height:32px">כתיבת משפט משלכם</summary>
@@ -739,29 +740,62 @@
       const f = e.target.files[0]; if (!f) return;
       own.src = URL.createObjectURL(f); own.hidden = false; mode = "custom";
       $$("#modes .chip", root).forEach((x) => x.classList.toggle("on", x.contains(e.target)));
-      own.play().catch(() => {});
-      toast("השיר נטען. הפעימות ימשיכו לרוץ על המסך בלי צלילים נוספים.");
+      toast("השיר נטען. לחצו \"הפעילו\": סופרים תיבה אחת והשיר מתחיל.");
     });
 
     const piano = (notes, t, g, d) => notes.forEach((n) => Sound.note("piano", n, { when: t, gain: g, dur: d, release: 0.25 }));
     const CHORDS = { C: [60, 64, 67], G: [59, 62, 67], Am: [60, 64, 69], F: [60, 65, 69] };
     const BASS = { C: 36, G: 43, Am: 45, F: 41 };
     const beatsLog = [];
-    const loop = makeLoop((i, t) => {
+    // Take Five, A section (concert Eb minor). Each note: [eighth in bar, midi, length in eighths]
+    const TF_PICKUP = [[6, 58, 1], [7, 63, 1], [8, 66, 1], [9, 68, 1]];
+    const TF_A = [
+      [[0, 69, 1], [1, 70, 1], [2, 69, 1], [3, 68, 1], [4, 66, 2], [6, 58, 2], [8, 61, 2]],
+      [[0, 63, 6], [6, 65, 0.5], [6.5, 66, 0.5], [7, 65, 0.5], [7.5, 63, 0.5], [8, 61, 2]],
+      [[0, 63, 6], [6, 61, 0.5], [6.5, 63, 0.5], [7, 61, 0.5], [7.5, 58, 0.5], [8, 56, 2]],
+      [[0, 58, 6]].concat(TF_PICKUP),
+      [[0, 69, 1], [1, 70, 1], [2, 69, 1], [3, 68, 1], [4, 66, 2], [6, 58, 2], [8, 61, 2]],
+      [[0, 63, 6], [6, 61, 0.5], [6.5, 63, 0.5], [7, 61, 0.5], [7.5, 58, 0.5], [8, 56, 2]],
+      [[0, 58, 6], [6, 65, 0.5], [6.5, 66, 0.5], [7, 65, 0.5], [7.5, 63, 0.5], [8, 61, 2]],
+      [[0, 63, 6]].concat(TF_PICKUP)
+    ];
+    const swing = (pos) => { const f = pos % 1, w = pos - f; return w + (f === 0.5 ? 2 / 3 : f === 0.25 ? 1 / 3 : f === 0.75 ? 5 / 6 : f); };
+    function melodyBeat(notes, beat, t, bd) {
+      notes.forEach(([e, n, len]) => {
+        const pos = e / 2;
+        if (pos < beat || pos >= beat + 1) return;
+        const on = t + (swing(pos) - beat) * bd;
+        const dur = Math.max(0.12, (swing(pos + len / 2) - swing(pos)) * bd * 0.92);
+        Sound.note("clar", n, { when: on, gain: len >= 2 ? 0.8 : 0.7, dur, release: 0.12 });
+      });
+    }
+    const countBox = $("#countin", root);
+    const loop = makeLoop((j, t) => {
       const bd = 60 / Number(bpm.value);
+      // count-in bar: 1, 2, 3... in the chosen meter
+      if (j < meter) {
+        const n = j + 1;
+        Sound.perc("count-" + n, { when: t, gain: 1 });
+        Sound.perc("claves", { when: t, gain: j === 0 ? 0.7 : 0.45 });
+        atTime(t, () => { countBox.hidden = false; countBox.textContent = n; countBox.classList.remove("pop"); void countBox.offsetWidth; countBox.classList.add("pop"); });
+        if (j === meter - 1) atTime(t + bd * 0.9, () => { countBox.hidden = true; if (mode === "custom") own.play().catch(() => {}); });
+        return bd;
+      }
+      const i = j - meter;
       const beat = i % meter, bar = Math.floor(i / meter);
       const acc = ACC[meter].includes(beat);
       beatsLog.push({ t, acc }); if (beatsLog.length > 12) beatsLog.shift();
       atTime(t, () => $$("#beats .beat", root).forEach((b, k) => b.classList.toggle("now", k === beat)));
       if (mode === "custom") return bd;
       if (mode === "takefive" && meter === 5) {
-        // Ebm for 3 beats, Bbm for 2 (the 3+2 vamp)
-        if (beat === 0) { piano([63, 66, 70], t, 0.42, bd * 0.9); Sound.note("piano", 39, { when: t, gain: 0.5, dur: bd * 2.5, release: 0.3 }); }
-        if (beat === 1) piano([63, 66, 70], t + bd * 0.66, 0.3, bd * 0.3);
-        if (beat === 3) { piano([61, 65, 70], t, 0.42, bd * 1.6); Sound.note("piano", 34, { when: t, gain: 0.5, dur: bd * 1.8, release: 0.3 }); }
-        Sound.perc("ride", { when: t, gain: acc ? 0.32 : 0.22 });
-        if (beat === 1 || beat === 3) Sound.perc("ride", { when: t + bd * 0.66, gain: 0.16 });
-        if (acc) Sound.perc("surdo-soft", { when: t, gain: 0.55 });
+        // the 3+2 vamp: Ebm for 3 beats, Bbm7 for 2, with the famous melody on top
+        if (beat === 0) { piano([54, 58, 61], t, 0.34, bd * 0.9); Sound.note("vc-pizz", 39, { when: t, gain: 0.8 }); }
+        if (beat === 1) piano([54, 58, 61], t + bd * 2 / 3, 0.26, bd * 0.3);
+        if (beat === 3) { piano([53, 56, 61], t, 0.34, bd * 1.6); Sound.note("vc-pizz", 46, { when: t, gain: 0.75 }); }
+        Sound.perc("ride", { when: t, gain: acc ? 0.26 : 0.18 });
+        if (beat === 1 || beat === 3) Sound.perc("ride", { when: t + bd * 2 / 3, gain: 0.13 });
+        if (acc) Sound.perc("surdo-soft", { when: t, gain: 0.45 });
+        melodyBeat(bar === 0 ? TF_PICKUP : TF_A[(bar - 1) % 8], beat, t, bd);
       } else if (mode === "tension") {
         const line = meter === 5 ? [55, 55, 58, 60, 55] : meter === 4 ? [55, 58, 60, 58] : [55, 58, 60];
         Sound.note("vln-pizz", line[beat], { when: t, gain: acc ? 0.75 : 0.45 });
@@ -784,7 +818,7 @@
     });
     const tg = $("#toggle", root);
     tg.addEventListener("click", () => {
-      if (loop.running) { loop.stop(); $$("#beats .beat", root).forEach((b) => b.classList.remove("now")); tg.innerHTML = `${ICON.play}<span>הפעילו</span>`; }
+      if (loop.running) { loop.stop(); countBox.hidden = true; if (mode === "custom") own.pause(); $$("#beats .beat", root).forEach((b) => b.classList.remove("now")); tg.innerHTML = `${ICON.play}<span>הפעילו</span>`; }
       else { loop.start(); tg.innerHTML = `${ICON.stop}<span>עצרו</span>`; }
     });
     $("#tap", root).addEventListener("pointerdown", () => {
@@ -896,13 +930,13 @@
 
   /* ---------- 5. Pentatonic xylophone ---------- */
   GAMES.pentatonic = function (root) {
-    Sound.preload(["xylo", "marimba", "perc:woodblock-hi", "perc:woodblock-lo", "perc:claves", "perc:tumba", "perc:conga", "perc:shaker"]);
+    Sound.preload(["vib", "marimba", "perc:woodblock-hi", "perc:woodblock-lo", "perc:claves", "perc:tumba", "perc:conga", "perc:shaker"]);
     const NOTES = [{ n: "דו", m: 72 }, { n: "רה", m: 74 }, { n: "מי", m: 76 }, { n: "סול", m: 79 }, { n: "לה", m: 81 }];
     const SHADES = ["linear-gradient(180deg,#f3c977,#c98d2a)", "linear-gradient(180deg,#f0c068,#c0841f)", "linear-gradient(180deg,#ebb655,#b67a18)", "linear-gradient(180deg,#e5a93c,#a86d12)", "linear-gradient(180deg,#dc9c2e,#9a620c)"];
     root.innerHTML = `
       <section class="panel">
         <h2>נגנו חופשי</h2>
-        <p class="lead">חמישה צלילים, ואי אפשר לטעות: כל צירוף נשמע טוב. אפשר להפעיל ליווי מסין, מקונגו או מגוואטמלה.</p>
+        <p class="lead">חמישה צלילים, מהנמוך משמאל לגבוה מימין, ואי אפשר לטעות: כל צירוף נשמע טוב. אפשר להפעיל ליווי מסין, מקונגו או מגוואטמלה.</p>
         <div class="row" style="margin-bottom:14px">
           <div class="chips" id="cul"><button class="chip on" type="button" data-c="china">סין</button><button class="chip" type="button" data-c="congo">קונגו</button><button class="chip" type="button" data-c="guatemala">גוואטמלה</button></div>
           <button class="btn" type="button" id="beat">${ICON.play}<span>ליווי</span></button>
@@ -920,62 +954,87 @@
         </section>
         <section class="panel">
           <h2>המציאו סיומת אחרת</h2>
-          <p class="lead">חצי תיבה מתנגן, ואתם ממציאים סיומת של 2 צלילים. כל פעם סיומת חדשה.</p>
-          <div class="row" style="margin-bottom:12px"><button class="btn" type="button" id="end">השמיעו פתיחה</button><button class="btn ghost" type="button" id="new">פתיחה חדשה</button></div>
+          <p class="lead">על קצב רגוע: תיבה אחת מתנגנת, ובתיבה השקטה שאחריה אתם מנגנים סיומת משלכם. כל פעם סיומת חדשה.</p>
+          <div class="beats bars2" id="e-beats" style="margin-bottom:12px">${[1, 2, 3, 4, 1, 2, 3, 4].map((n, k) => `<div class="beat ${k < 4 ? "acc" : ""}"><span class="n">${n}</span><span class="w">${k === 0 ? "פתיחה" : k === 4 ? "תורכם" : ""}</span></div>`).join("")}</div>
+          <div class="row" style="margin-bottom:12px"><button class="btn" type="button" id="end">${ICON.play}<span>התחילו</span></button><button class="btn ghost" type="button" id="new">פתיחה אחרת</button></div>
           <p class="status" id="n-msg">סיומות מקוריות: 0</p>
           <div class="chips" id="hist" style="margin-top:10px"></div>
         </section>
       </div>`;
     const bars = $$("#xylo button", root);
     function flash(i, t) { atTime(t, () => { bars[i].classList.add("hit"); later(() => bars[i].classList.remove("hit"), 140); }); }
-    function sound(i, t) { Sound.note("xylo", NOTES[i].m, { when: t, gain: 0.8 }); flash(i, t); }
+    function sound(i, t) { Sound.note("vib", NOTES[i].m, { when: t, gain: 0.85 }); flash(i, t); }
     function sequence(seq, onDone) {
       const t0 = Sound.now() + 0.08;
       seq.forEach((n, k) => sound(n, t0 + k * 0.42));
       if (onDone) atTime(t0 + seq.length * 0.42, onDone);
     }
 
-    let echo = [], user = [], eScore = 0, ending = false, opening = [], mineEnd = [], used = new Set(), count = 0;
+    let echo = [], user = [], eScore = 0, opening = [], mine = [], used = new Set(), count = 0, inTurn = false;
     const eMsg = $("#e-msg", root), nMsg = $("#n-msg", root);
     bars.forEach((b) => b.addEventListener("pointerdown", () => {
       const i = Number(b.dataset.i);
       sound(i, Sound.now());
+      if (inTurn) { mine.push(i); nMsg.className = "status"; nMsg.textContent = mine.map((x) => NOTES[x].n).join(" - "); return; }
       if (echo.length) {
         user.push(i);
         const k = user.length - 1;
         if (user[k] !== echo[k]) { eMsg.className = "status bad"; eMsg.textContent = "כמעט. נסו שוב מההתחלה, או השמיעו שאלה חדשה."; user = []; }
         else if (user.length === echo.length) { eScore++; $("#e-score", root).textContent = eScore; eMsg.className = "status good"; eMsg.textContent = "מדויק! נקודה אחת."; echo = []; user = []; }
-        return;
-      }
-      if (ending) {
-        mineEnd.push(i);
-        if (mineEnd.length < 2) { nMsg.className = "status"; nMsg.textContent = `${NOTES[i].n}... ועוד צליל אחד.`; return; }
-        const key = mineEnd.join("-"), names = mineEnd.map((x) => NOTES[x].n).join(" - ");
-        ending = false;
-        if (used.has(key)) { nMsg.className = "status bad"; nMsg.textContent = `את "${names}" כבר המצאתם. השמיעו פתיחה ונסו סיומת אחרת.`; mineEnd = []; return; }
-        used.add(key); count++;
-        nMsg.className = "status good"; nMsg.textContent = `סיומת חדשה: ${names}. סיומות מקוריות: ${count}`;
-        const chip = document.createElement("span"); chip.className = "chip"; chip.style.display = "inline-flex"; chip.style.alignItems = "center"; chip.textContent = names;
-        $("#hist", root).appendChild(chip);
-        const full = opening.concat(mineEnd); mineEnd = [];
-        later(() => sequence(full), 450);
       }
     }));
     $("#echo", root).addEventListener("click", () => {
-      ending = false; echo = [rand(5), rand(5), rand(5)]; user = [];
+      stopEnding();
+      echo = [rand(5), rand(5), rand(5)]; user = [];
       eMsg.className = "status"; eMsg.textContent = "הקשיבו...";
       sequence(echo, () => (eMsg.textContent = "תורכם: נגנו את 3 הצלילים."));
     });
-    const OPEN = [[0, 2], [2, 3], [0, 3], [4, 3], [1, 2]];
-    function pick() { opening = OPEN[rand(OPEN.length)]; used = new Set(); $("#hist", root).innerHTML = ""; count = 0; }
-    function playOpening() {
-      echo = []; ending = false; mineEnd = [];
-      if (!opening.length) pick();
-      nMsg.className = "status"; nMsg.textContent = "הקשיבו לפתיחה...";
-      sequence(opening, () => { ending = true; nMsg.textContent = "תורכם: נגנו 2 צלילים לסיומת."; });
+
+    // invent an ending: a fixed bar, then a silent bar for the students, over a calm metronome
+    const OPEN = [[0, 1, 2, 3], [0, 2, 3, 4], [4, 3, 2, 1], [2, 3, 4, 3], [0, 0, 2, 3], [3, 4, 3, 2]];
+    let openIdx = rand(OPEN.length);
+    const ENDBPM = 76;
+    const eBeats = $$("#e-beats .beat", root);
+    function judge() {
+      inTurn = false;
+      if (!mine.length) { nMsg.className = "status"; nMsg.textContent = "התיבה השקטה עברה בלי צלילים. בפעם הבאה נגנו בה סיומת."; return; }
+      const key = mine.join("-"), names = mine.map((x) => NOTES[x].n).join(" - ");
+      mine = [];
+      if (used.has(key)) { nMsg.className = "status bad"; nMsg.textContent = `את "${names}" כבר המצאתם. נסו סיומת אחרת.`; return; }
+      used.add(key); count++;
+      nMsg.className = "status good"; nMsg.textContent = `סיומת חדשה: ${names}. סיומות מקוריות: ${count}`;
+      const chip = document.createElement("span"); chip.className = "chip"; chip.style.display = "inline-flex"; chip.style.alignItems = "center"; chip.textContent = names;
+      $("#hist", root).appendChild(chip);
     }
-    $("#end", root).addEventListener("click", playOpening);
-    $("#new", root).addEventListener("click", () => { pick(); playOpening(); });
+    const eLoop = makeLoop((i, t) => {
+      const bd = 60 / ENDBPM, s8 = i % 8;
+      Sound.perc(s8 % 4 === 0 ? "woodblock-hi" : "claves", { when: t, gain: s8 % 4 === 0 ? 0.4 : 0.22 });
+      if (s8 < 4) sound(OPEN[openIdx][s8], t);
+      atTime(t, () => {
+        eBeats.forEach((b, k) => b.classList.toggle("now", k === s8));
+        if (s8 === 0 && i > 0) judge();
+        if (s8 === 0) { nMsg.className = "status"; nMsg.textContent = count ? `הקשיבו לפתיחה... סיומות מקוריות: ${count}` : "הקשיבו לפתיחה..."; }
+        if (s8 === 4) { inTurn = true; mine = []; nMsg.className = "status"; nMsg.textContent = "תורכם: נגנו סיומת!"; }
+      });
+      return bd;
+    });
+    const endBtn = $("#end", root);
+    function stopEnding() {
+      if (!eLoop.running) return;
+      eLoop.stop(); inTurn = false; mine = [];
+      eBeats.forEach((b) => b.classList.remove("now"));
+      endBtn.innerHTML = `${ICON.play}<span>התחילו</span>`;
+    }
+    endBtn.addEventListener("click", () => {
+      if (eLoop.running) { stopEnding(); return; }
+      echo = []; if (loop.running) bb.click();
+      eLoop.start(); endBtn.innerHTML = `${ICON.stop}<span>עצירה</span>`;
+    });
+    $("#new", root).addEventListener("click", () => {
+      openIdx = (openIdx + 1 + rand(OPEN.length - 1)) % OPEN.length;
+      used = new Set(); count = 0; $("#hist", root).innerHTML = "";
+      if (!eLoop.running) endBtn.click();
+    });
 
     let culture = "china";
     $$("#cul .chip", root).forEach((c) => c.addEventListener("click", () => { culture = c.dataset.c; $$("#cul .chip", root).forEach((x) => x.classList.toggle("on", x === c)); }));
@@ -1000,7 +1059,7 @@
     const bb = $("#beat", root);
     bb.addEventListener("click", () => {
       if (loop.running) { loop.stop(); bb.innerHTML = `${ICON.play}<span>ליווי</span>`; }
-      else { loop.start(); bb.innerHTML = `${ICON.stop}<span>עצירה</span>`; }
+      else { stopEnding(); loop.start(); bb.innerHTML = `${ICON.stop}<span>עצירה</span>`; }
     });
   };
 
