@@ -10,6 +10,8 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // text with no Hebrew letters (like "3 + 2") is shown left-to-right so it is not flipped
+  const bidi = (t) => /[\u0590-\u05FF]/.test(String(t)) ? esc(t) : `<span dir="ltr">${esc(t)}</span>`;
   const rand = (n) => Math.floor(Math.random() * n);
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const ICON = {
@@ -153,7 +155,6 @@
 
   /* ---------------- data ---------------- */
   let DATA = null;
-  const COLORS = { beethoven: "#b3261e", samba: "#1f7a3d", bumblebee: "#e3a008", takefive: "#2557a7", pentatonic: "#8e2c6e" };
 
   async function loadData() {
     const r = await fetch("content/data.json?t=" + Date.now(), { cache: "no-store" });
@@ -194,7 +195,7 @@
       ? `<a class="back" href="${backHref}">${ICON.back}<span>${esc(backLabel)}</span></a>`
       : `<span class="brand">${esc(DATA.site.title)}</span>`;
     const left = teacher
-      ? `<span class="row"><span class="mode-tag">מצב מורה</span><button class="link" type="button" id="logout">יציאה</button></span>`
+      ? `<span class="row"><span class="mode-tag"><span class="rec-dot"></span>מצב מורה</span><button class="link" type="button" id="logout">יציאה</button></span>`
       : "";
     return `<header class="wrap topbar">${right}${left}</header>`;
   }
@@ -234,7 +235,9 @@
     app.innerHTML = `
       <main class="wrap">
         <section class="hero">
-          <h1>${esc(words[0])}${words[1] ? `<span class="grades">${esc(words.slice(1).join(" - "))}</span>` : ""}</h1>
+          ${words[1] ? `<div class="hero-kicker"><span class="rec-dot"></span><span>${esc(words.slice(1).join(" - "))}</span></div>` : ""}
+          <h1><span class="gold">${esc(words[0])}</span></h1>
+          <div class="hero-line" aria-hidden="true"></div>
           <p>${esc(s.tagline)}</p>
           <div class="strip" role="group" aria-label="השמעת צליל מכל תחנה">
             ${DATA.units.map((u, i) => `<button type="button" data-unit="${esc(u.gameType)}" data-g="${esc(u.gameType)}" aria-label="${esc(u.studentTitle || u.title)}: השמעת צליל">${i + 1}</button>`).join("")}
@@ -287,7 +290,7 @@
     const s = DATA.site;
     app.innerHTML = `${topbar(true, "#/", "לדף התלמידים")}
       <main class="wrap">
-        <section class="hero"><h1>${esc(s.teacherGateTitle)}</h1><p>${esc(s.teacherIntro)}</p></section>
+        <section class="hero"><div class="hero-kicker"><span class="rec-dot"></span><span>${esc(DATA.site.title)}</span></div><h1><span class="gold">${esc(s.teacherGateTitle)}</span></h1><div class="hero-line" aria-hidden="true"></div><p>${esc(s.teacherIntro)}</p></section>
         ${stationList(true)}
         <p style="margin-top:22px"><a class="btn ghost" href="${esc(s.printFile)}" target="_blank" rel="noopener">${esc(s.printLabel)}</a></p>
         <footer class="foot"><span>${esc(s.credit)}</span></footer>
@@ -354,10 +357,10 @@
       </section>
       <section class="panel">
         <h2>אתגר ספירת המוטיב</h2>
-        <p class="lead">הקשיבו היטב וספרו כמה פעמים מופיע המוטיב.</p>
+        <p class="lead">הקשיבו היטב וספרו כמה פעמים מופיע המוטיב. אחר כך בחרו את המספר.</p>
         <button class="btn" type="button" id="count-start">${ICON.play}<span>התחילו אתגר הקשבה</span></button>
         <div class="guesses" id="guesses">
-          ${[2, 3, 4, 5].map((n) => `<button class="btn ghost" type="button" data-n="${n}" disabled>${n} פעמים</button>`).join("")}
+          ${[2, 3, 4, 5].map((n) => `<button class="btn ghost" type="button" data-n="${n}" disabled aria-label="${n} פעמים">${n}</button>`).join("")}
         </div>
         <p class="status" id="count-msg">מוכנים? לחצו על "התחילו אתגר הקשבה".</p>
       </section>`;
@@ -576,18 +579,18 @@
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
       if (loop.running) { x += dir * dt * (Number(tempo.value) / 520); if (x > 0.92) dir = -1; if (x < 0.08) dir = 1; }
       cx.clearRect(0, 0, w, h);
-      cx.strokeStyle = "#c9cdd3"; cx.setLineDash([4, 7]); cx.lineWidth = 2; cx.beginPath();
+      cx.strokeStyle = "rgba(229,169,60,.28)"; cx.setLineDash([4, 7]); cx.lineWidth = 2; cx.beginPath();
       for (let px = 0; px <= w; px += 8) { const py = h / 2 + Math.sin(px * 0.025) * 34; px ? cx.lineTo(px, py) : cx.moveTo(px, py); }
       cx.stroke(); cx.setLineDash([]);
       const bx = x * w, by = h / 2 + Math.sin(bx * 0.025) * 34;
       const s = 0.55 + (Number(dist.value) / 100) * 0.9;
       const flap = loop.running ? Math.sin(ts / 30) * 0.5 : 0;
       cx.save(); cx.translate(bx, by); cx.scale(dir * s, s);
-      cx.fillStyle = "rgba(37,87,167,.22)";
+      cx.fillStyle = "rgba(242,238,230,.28)";
       cx.beginPath(); cx.ellipse(-4, -20 - flap * 6, 12, 18, -0.5 + flap * 0.4, 0, Math.PI * 2); cx.fill();
       cx.beginPath(); cx.ellipse(8, -18 - flap * 6, 10, 15, 0.4 - flap * 0.4, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = "#e3a008"; cx.beginPath(); cx.ellipse(0, 0, 26, 17, 0, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = "#17191d";
+      cx.fillStyle = "#E5A93C"; cx.beginPath(); cx.ellipse(0, 0, 26, 17, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = "#0A0A0C";
       [-10, 2].forEach((sx) => { cx.fillRect(sx, -16, 6, 32); });
       cx.beginPath(); cx.arc(24, -2, 9, 0, Math.PI * 2); cx.fill();
       cx.beginPath(); cx.moveTo(-26, 0); cx.lineTo(-36, -3); cx.lineTo(-26, 5); cx.fill();
@@ -810,24 +813,24 @@
       for (let i = 0; i < 5; i++) {
         const bx = w / 2 + 60 - i * 30 - (i >= 3 ? 12 : 0);
         cx.beginPath(); cx.arc(bx, 18, dbeat === i && running ? 9 : 6, 0, Math.PI * 2);
-        cx.fillStyle = dbeat === i && running ? "#2557a7" : (i === 0 || i === 3) ? "#7f9ac6" : "#c9cdd3"; cx.fill();
+        cx.fillStyle = dbeat === i && running ? "#E5A93C" : (i === 0 || i === 3) ? "rgba(229,169,60,.45)" : "rgba(255,255,255,.18)"; cx.fill();
       }
       const laneW = w / LANES;
       shapes.forEach((s) => {
         const sx = s.lane * laneW + laneW / 2, r = Math.min(20, laneW * 0.3);
-        cx.fillStyle = ["#b3261e", "#e3a008", "#1f7a3d"][s.kind];
+        cx.fillStyle = ["#E0263A", "#F2EEE6", "#9a968e"][s.kind];
         cx.beginPath();
         if (s.kind === 0) cx.arc(sx, s.y, r, 0, Math.PI * 2);
         else if (s.kind === 1) cx.rect(sx - r, s.y - r, r * 2, r * 2);
         else { cx.moveTo(sx, s.y - r); cx.lineTo(sx + r, s.y + r); cx.lineTo(sx - r, s.y + r); cx.closePath(); }
         cx.fill();
       });
-      cx.fillStyle = "#2557a7";
+      cx.fillStyle = "#E5A93C";
       const pxx = px * w; cx.beginPath();
       if (cx.roundRect) cx.roundRect(pxx - 20, H - 44, 40, 32, 8); else cx.rect(pxx - 20, H - 44, 40, 32);
       cx.fill();
       if (!running) {
-        cx.fillStyle = "#17191d"; cx.font = "700 20px Rubik, sans-serif"; cx.textAlign = "center";
+        cx.fillStyle = "#F2EEE6"; cx.font = "700 20px Heebo, sans-serif"; cx.textAlign = "center";
         cx.fillText(over ? `המשחק נגמר. ניקוד: ${dscore}` : "לחצו על התחילו", w / 2, H / 2);
       }
       raf = requestAnimationFrame(draw);
@@ -863,7 +866,7 @@
   GAMES.pentatonic = function (root) {
     Sound.preload(["xylo", "marimba", "perc:woodblock-hi", "perc:woodblock-lo", "perc:claves", "perc:tumba", "perc:conga", "perc:shaker"]);
     const NOTES = [{ n: "דו", m: 72 }, { n: "רה", m: 74 }, { n: "מי", m: 76 }, { n: "סול", m: 79 }, { n: "לה", m: 81 }];
-    const SHADES = ["#6f1f55", "#7e2562", "#8e2c6e", "#a3427f", "#b75a92"];
+    const SHADES = ["linear-gradient(180deg,#f3c977,#c98d2a)", "linear-gradient(180deg,#f0c068,#c0841f)", "linear-gradient(180deg,#ebb655,#b67a18)", "linear-gradient(180deg,#e5a93c,#a86d12)", "linear-gradient(180deg,#dc9c2e,#9a620c)"];
     root.innerHTML = `
       <section class="panel">
         <h2>נגנו חופשי</h2>
@@ -1000,7 +1003,7 @@
     function lineCells() { const out = new Set(); LINES.forEach((l) => { if (l.every((i) => marked.has(i))) l.forEach((i) => out.add(i)); }); return out; }
     function drawBoard() {
       const lc = lineCells();
-      $("#board", app).innerHTML = board.map((a, i) => `<button type="button" data-i="${i}" class="${marked.has(i) ? "on" : ""} ${lc.has(i) ? "line" : ""}" aria-pressed="${marked.has(i)}">${esc(a)}</button>`).join("");
+      $("#board", app).innerHTML = board.map((a, i) => `<button type="button" data-i="${i}" class="${marked.has(i) ? "on" : ""} ${lc.has(i) ? "line" : ""}" aria-pressed="${marked.has(i)}">${bidi(a)}</button>`).join("");
       const m = $("#b-msg", app);
       if (fullWon) { m.className = "status good"; m.textContent = "בינגו מלא! סימנתם את כל 9 המשבצות."; }
       else if (lineWon) { m.className = "status good"; m.textContent = "בינגו! השלמתם שורה. ממשיכים ללוח מלא."; }
@@ -1019,7 +1022,7 @@
       [84, 88, 91, 96].forEach((n, k) => Sound.note("xylo", n, { when: t + k * 0.12, gain: 0.7 }));
       if (full) { Sound.perc("timpani", { when: t + 0.5, gain: 0.9 }); Sound.perc("cymbal", { when: t + 0.5, gain: 0.6 }); }
       if (typeof window.confetti === "function") {
-        const colors = Object.values(COLORS);
+        const colors = ["#E5A93C", "#f3c977", "#E0263A", "#F2EEE6"];
         if (full) { [0, 350, 700].forEach((d) => later(() => window.confetti({ particleCount: 140, spread: 100, origin: { y: 0.6 }, colors }), d)); }
         else window.confetti({ particleCount: 90, spread: 75, origin: { y: 0.65 }, colors });
       }
@@ -1031,7 +1034,7 @@
         <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>שאלות להקראה</h2><span class="badge">הוקראו ${called.length} / ${quiz.length}</span></div>
         <div class="sub" style="margin-bottom:12px;min-height:96px">
           ${current ? `<p class="question" style="margin:0 0 10px">${esc(current.question)}</p>
-            <div class="row"><button class="btn ghost" type="button" id="reveal">${showAns ? "הסתרת התשובה" : "הצגת התשובה"}</button>${showAns ? `<span class="badge">${esc(current.answer)}</span>` : ""}</div>`
+            <div class="row"><button class="btn ghost" type="button" id="reveal">${showAns ? "הסתרת התשובה" : "הצגת התשובה"}</button>${showAns ? `<span class="badge">${bidi(current.answer)}</span>` : ""}</div>`
           : `<p style="margin:0;color:var(--muted)">לחצו על "שאלה הבאה" כדי להתחיל.</p>`}
         </div>
         <div class="row stretch"><button class="btn" type="button" id="next" ${left.length ? "" : "disabled"}>${left.length ? "שאלה הבאה" : "כל השאלות הוקראו"}</button><button class="btn ghost" type="button" id="reset">איפוס</button></div>`;

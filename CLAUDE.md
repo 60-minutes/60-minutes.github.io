@@ -12,6 +12,7 @@ https://eldadlior-debug.github.io/Yom-Hakasha/
 - `sounds/` + `sounds.js` - ההקלטות. מקור: VSCO 2 Community Edition (CC0), הקלטות של נגנים אמיתיים.
 - `uploads/` - קבצים שמעלים דרך הפאנל (תמונות, הקלטות, PDF).
 - `files/bingo-print.pdf` - קובץ ההדפסה של הבינגו.
+- עיצוב: כמו אתר "אמנות הפולי" (Foley-art): רקע כהה 0A0A0C, זהב E5A93C, זכוכית, גרעיניות וויניֵט, Heebo + Cinzel.
 - `fonts/`, `vendor/` - גופנים וספריית הקונפטי, שמורים מקומית כדי שהאתר יעבוד גם ברשת של בית ספר.
 
 ## דפים
