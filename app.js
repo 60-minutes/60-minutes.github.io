@@ -1,0 +1,1051 @@
+/* =====================================================================
+   יום מוזיקלי - אפליקציה
+   כל הצלילים מגיעים מהקלטות (sounds.js). אין כאן אוסילטורים, מידי או סינתיסייזר.
+   התוכן נטען מ-content/data.json ונערך בפאנל הניהול (/admin).
+   ===================================================================== */
+(function () {
+  "use strict";
+
+  /* ---------------- utils ---------------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const rand = (n) => Math.floor(Math.random() * n);
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const ICON = {
+    back: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>'
+  };
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  /* timers that belong to the current screen; cleared on every navigation */
+  const timers = new Set();
+  const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; };
+  function clearTimers() { timers.forEach(clearTimeout); timers.clear(); }
+
+  /* ---------------- audio engine (recorded samples only) ---------------- */
+  const Sound = (() => {
+    let ctx = null, master = null;
+    const cache = new Map();
+    const ready = new Map();
+    let overrides = {};
+
+    function context() {
+      if (!ctx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        ctx = new C();
+        master = ctx.createGain();
+        master.connect(ctx.destination);
+      }
+      if (ctx.state !== "running") ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function now() { const c = context(); return c ? c.currentTime : 0; }
+
+    function load(url) {
+      if (!url) return Promise.resolve(null);
+      if (!cache.has(url)) {
+        const p = fetch(url)
+          .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+          .then((b) => new Promise((res, rej) => context().decodeAudioData(b, res, rej)))
+          .then((buf) => { ready.set(url, buf); return buf; })
+          .catch(() => null);
+        cache.set(url, p);
+      }
+      return cache.get(url);
+    }
+
+    function start(buf, o) {
+      const c = context();
+      const t = Math.max(c.currentTime, o.when || 0);
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = o.rate || 1;
+      const g = c.createGain();
+      const vol = o.gain == null ? 1 : o.gain;
+      g.gain.value = vol;
+      src.connect(g);
+      g.connect(master);
+      src.start(t);
+      if (o.dur) {
+        const rel = o.release || 0.08;
+        g.gain.setValueAtTime(vol, t + o.dur);
+        g.gain.linearRampToValueAtTime(0.0001, t + o.dur + rel);
+        src.stop(t + o.dur + rel + 0.02);
+      }
+      return src;
+    }
+
+    function playUrl(url, o = {}) {
+      if (!context()) return;
+      const buf = ready.get(url);
+      if (buf) { start(buf, o); return; }
+      load(url).then((b) => { if (b && (!o.when || o.when > now() - 0.05)) start(b, o); });
+    }
+
+    const percUrl = (key) => overrides[key] || (window.SAMPLES.perc || {})[key];
+    function perc(key, o) { playUrl(percUrl(key), o); }
+
+    function nearest(inst, pitch) {
+      const set = window.SAMPLES[inst];
+      let best = null, d = 1e9;
+      for (const k in set) { const dd = Math.abs(Number(k) - pitch); if (dd < d) { d = dd; best = Number(k); } }
+      return { url: set[best], rate: Math.pow(2, (pitch - best) / 12) };
+    }
+    function note(inst, pitch, o = {}) {
+      const n = nearest(inst, pitch);
+      playUrl(n.url, Object.assign({}, o, { rate: n.rate }));
+    }
+    function preload(list) {
+      const urls = [];
+      list.forEach((item) => {
+        if (item.startsWith("perc:")) urls.push(percUrl(item.slice(5)));
+        else if (window.SAMPLES[item]) urls.push(...Object.values(window.SAMPLES[item]));
+        else urls.push(item);
+      });
+      return Promise.all(urls.map(load));
+    }
+    function stopAll() {
+      if (!ctx) return;
+      try { master.disconnect(); } catch (e) {}
+      master = ctx.createGain();
+      master.connect(ctx.destination);
+    }
+    function setOverrides(o) { overrides = {}; for (const k in o || {}) if (o[k]) overrides[k] = o[k]; }
+
+    // Unlock audio on the first touch (iPad / iPhone need a gesture)
+    const unlock = () => { const c = context(); if (c) { const b = c.createBuffer(1, 1, 22050); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } };
+    document.addEventListener("pointerdown", unlock, { passive: true });
+    document.addEventListener("keydown", unlock, { passive: true });
+
+    return { context, now, perc, note, playUrl, preload, stopAll, setOverrides };
+  })();
+
+  /* step scheduler (Web Audio clock, so rhythms stay tight on phones too) */
+  const loops = new Set();
+  function makeLoop(onStep) {
+    let timer = null, next = 0, i = 0;
+    function tick() {
+      const c = Sound.context();
+      while (next < c.currentTime + 0.12) { next += onStep(i, next); i++; }
+    }
+    const loop = {
+      start() { const c = Sound.context(); if (!c) return; next = c.currentTime + 0.08; i = 0; clearInterval(timer); timer = setInterval(tick, 25); tick(); },
+      stop() { clearInterval(timer); timer = null; },
+      get running() { return !!timer; }
+    };
+    loops.add(loop);
+    return loop;
+  }
+  function atTime(t, fn) { later(fn, Math.max(0, (t - Sound.now()) * 1000)); }
+  function stopEverything() { loops.forEach((l) => l.stop()); loops.clear(); clearTimers(); Sound.stopAll(); }
+
+  /* ---------------- data ---------------- */
+  let DATA = null;
+  const COLORS = { beethoven: "#b3261e", samba: "#1f7a3d", bumblebee: "#e3a008", takefive: "#2557a7", pentatonic: "#8e2c6e" };
+
+  async function loadData() {
+    const r = await fetch("content/data.json?t=" + Date.now(), { cache: "no-store" });
+    DATA = await r.json();
+    DATA.units = (DATA.units || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    Sound.setOverrides(DATA.sounds);
+    document.title = DATA.site.title;
+  }
+  const unitById = (id) => DATA.units.find((u) => u.id === id);
+
+  /* ---------------- teacher mode ---------------- */
+  const TEACHER_KEY = "yom_muzikali_teacher";
+  const isTeacher = () => sessionStorage.getItem(TEACHER_KEY) === "1";
+
+  /* ---------------- router ---------------- */
+  let cleanup = null;
+  function route() {
+    if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
+    stopEverything();
+    const h = location.hash.replace(/^#\/?/, "");
+    const parts = h.split("/").filter(Boolean);
+    const app = $("#app");
+    window.scrollTo(0, 0);
+
+    if (parts[0] === "t") {
+      if (!isTeacher()) return renderGate(app);
+      if (parts[1] === "u" && unitById(parts[2])) return renderUnit(app, unitById(parts[2]), true);
+      if (parts[1] === "bingo") return renderBingo(app, true);
+      return renderTeacherHome(app);
+    }
+    if (parts[0] === "u" && unitById(parts[1])) return renderUnit(app, unitById(parts[1]), false);
+    if (parts[0] === "bingo") return renderBingo(app, false);
+    return renderHome(app);
+  }
+
+  function topbar(teacher, backHref, backLabel) {
+    const right = backHref
+      ? `<a class="back" href="${backHref}">${ICON.back}<span>${esc(backLabel)}</span></a>`
+      : `<span class="brand">${esc(DATA.site.title)}</span>`;
+    const left = teacher
+      ? `<span class="row"><span class="mode-tag">מצב מורה</span><button class="link" type="button" id="logout">יציאה</button></span>`
+      : "";
+    return `<header class="wrap topbar">${right}${left}</header>`;
+  }
+  function bindLogout(root) {
+    const b = $("#logout", root);
+    if (b) b.addEventListener("click", () => { sessionStorage.removeItem(TEACHER_KEY); location.hash = "#/"; });
+  }
+
+  /* ---------------- home (students) ---------------- */
+  const SIGNATURE = {
+    beethoven(t) { [67, 67, 67, 63].forEach((n, i) => Sound.note("vln-spic", n, { when: t + i * 0.13, gain: 0.9 })); Sound.note("vc-spic", 51, { when: t + 0.39, gain: 0.7 }); },
+    samba(t) { Sound.perc("surdo", { when: t, gain: 1 }); Sound.perc("cowbell", { when: t + 0.12, rate: 1.12, gain: 0.6 }); Sound.perc("cowbell", { when: t + 0.24, rate: 0.84, gain: 0.6 }); },
+    bumblebee(t) { [81, 80, 79, 78, 77, 76].forEach((n, i) => Sound.note("solo-vln", n, { when: t + i * 0.075, gain: 0.7, dur: 0.09 })); },
+    takefive(t) { [63, 66, 70].forEach((n) => Sound.note("piano", n, { when: t, gain: 0.55, dur: 0.9, release: 0.4 })); Sound.note("piano", 39, { when: t, gain: 0.6, dur: 0.9, release: 0.4 }); Sound.perc("ride", { when: t, gain: 0.35 }); },
+    pentatonic(t) { [72, 76, 79, 81].forEach((n, i) => Sound.note("xylo", n, { when: t + i * 0.11, gain: 0.7 })); }
+  };
+
+  function stationList(teacher) {
+    const base = teacher ? "#/t/u/" : "#/u/";
+    return `<ul class="stations">
+      ${DATA.units.map((u, i) => `
+        <li data-unit="${esc(u.gameType)}"><a href="${base}${esc(u.id)}">
+          <span class="num">${i + 1}</span>
+          <span><span class="t">${esc(teacher ? u.title : u.studentTitle || u.title)}</span>
+          <span class="s">${esc(teacher ? u.composer + (u.years ? " (" + u.years + ")" : "") : u.title + " - " + u.composer)}</span></span>
+          <span class="chev">${ICON.chev}</span></a></li>`).join("")}
+      <li data-unit="bingo"><a href="${teacher ? "#/t/bingo" : "#/bingo"}">
+        <span class="num">${DATA.units.length + 1}</span>
+        <span><span class="t">${esc(DATA.site.bingoLabel)}</span><span class="s">${teacher ? "20 שאלות להקראה ולוח 3x3" : "לוח 3x3 לסימון תשובות"}</span></span>
+        <span class="chev">${ICON.chev}</span></a></li>
+    </ul>`;
+  }
+
+  function renderHome(app) {
+    const s = DATA.site;
+    const words = String(s.title).split(" - ");
+    app.innerHTML = `
+      <main class="wrap">
+        <section class="hero">
+          <h1>${esc(words[0])}${words[1] ? `<span class="grades">${esc(words.slice(1).join(" - "))}</span>` : ""}</h1>
+          <p>${esc(s.tagline)}</p>
+          <div class="strip" role="group" aria-label="השמעת צליל מכל תחנה">
+            ${DATA.units.map((u, i) => `<button type="button" data-unit="${esc(u.gameType)}" data-g="${esc(u.gameType)}" aria-label="${esc(u.studentTitle || u.title)}: השמעת צליל">${i + 1}</button>`).join("")}
+          </div>
+          <p class="strip-hint">${esc(s.stripHint)}</p>
+        </section>
+        <h2 class="section-title">${esc(s.studentsHeading)}</h2>
+        ${stationList(false)}
+        <footer class="foot"><span>${esc(s.credit)}</span><a href="#/t">${esc(s.teacherLink)}</a></footer>
+      </main>`;
+    Sound.preload(["vln-spic", "perc:surdo", "perc:cowbell", "perc:ride"]);
+    $$(".strip button", app).forEach((b) => {
+      b.addEventListener("pointerdown", () => {
+        const g = b.dataset.g;
+        Sound.preload(g === "takefive" ? ["piano"] : g === "pentatonic" ? ["xylo"] : g === "bumblebee" ? ["solo-vln"] : g === "beethoven" ? ["vc-spic"] : []);
+        if (SIGNATURE[g]) SIGNATURE[g](Sound.now() + 0.02);
+        b.classList.add("hit");
+        setTimeout(() => b.classList.remove("hit"), 140);
+      });
+    });
+  }
+
+  /* ---------------- teacher gate + home ---------------- */
+  function renderGate(app) {
+    const s = DATA.site;
+    app.innerHTML = `${topbar(false, "#/", "לדף התלמידים")}
+      <main class="wrap"><form class="gate" id="gate">
+        <h1 class="section-title">${esc(s.teacherGateTitle)}</h1>
+        <p>${esc(s.teacherGateText)}</p>
+        <label class="sr-only" for="code">קוד מורה</label>
+        <input id="code" type="password" inputmode="numeric" autocomplete="off" required>
+        <button class="btn big" type="submit">כניסה</button>
+        <p class="status" id="gate-msg" hidden></p>
+      </form></main>`;
+    $("#code").focus();
+    $("#gate").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if ($("#code").value.trim() === String(s.teacherCode).trim()) {
+        sessionStorage.setItem(TEACHER_KEY, "1");
+        route();
+      } else {
+        const m = $("#gate-msg");
+        m.hidden = false; m.className = "status bad";
+        m.textContent = "הקוד לא נכון. בדקו את הקוד ונסו שוב.";
+      }
+    });
+  }
+
+  function renderTeacherHome(app) {
+    const s = DATA.site;
+    app.innerHTML = `${topbar(true, "#/", "לדף התלמידים")}
+      <main class="wrap">
+        <section class="hero"><h1>${esc(s.teacherGateTitle)}</h1><p>${esc(s.teacherIntro)}</p></section>
+        ${stationList(true)}
+        <p style="margin-top:22px"><a class="btn ghost" href="${esc(s.printFile)}" target="_blank" rel="noopener">${esc(s.printLabel)}</a></p>
+        <footer class="foot"><span>${esc(s.credit)}</span></footer>
+      </main>`;
+    bindLogout(app);
+  }
+
+  /* ---------------- unit page ---------------- */
+  function featureItem(text) {
+    const i = String(text).indexOf(":");
+    if (i > 0 && i < 70) return `<li><b>${esc(text.slice(0, i))}:</b>${esc(text.slice(i + 1))}</li>`;
+    return `<li>${esc(text)}</li>`;
+  }
+
+  function renderUnit(app, u, teacher) {
+    const back = teacher ? "#/t" : "#/";
+    const info = teacher ? `
+      <section class="info">
+        ${u.image ? `<img class="unit-img" src="${esc(u.image)}" alt="">` : ""}
+        ${u.liveAudio ? `<div class="panel audio-row"><h3>האזנה ליצירה</h3><audio controls preload="none" src="${esc(u.liveAudio)}"></audio></div>` : ""}
+        <h2>על ${/עממי/.test(u.composer) ? "המסורת" : "המלחין"}</h2><p>${esc(u.aboutComposer)}</p>
+        <h2>על היצירה</h2><p>${esc(u.aboutPiece)}</p>
+        <h2>מאפיינים מוזיקליים</h2><ul>${(u.musicalFeatures || []).map(featureItem).join("")}</ul>
+        <h2>פעילויות לכיתה</h2><ol>${(u.activities || []).map(featureItem).join("")}</ol>
+        <h2>המשחק</h2>
+      </section>` : "";
+    app.innerHTML = `${topbar(teacher, back, teacher ? "פאנל המורה" : "כל התחנות")}
+      <main class="wrap" data-unit="${esc(u.gameType)}">
+        <header class="unit-head">
+          <h1>${esc(teacher ? u.title : u.studentTitle || u.title)}</h1>
+          <p class="who">${teacher ? "" : esc(u.title) + " - "}<bdi>${esc(u.composer)}</bdi>${/\d/.test(u.years || "") ? ` (<bdi>${esc(u.years)}</bdi>)` : ""}</p>
+        </header>
+        ${info}
+        <div id="game"></div>
+        <footer class="foot"><span>${esc(DATA.site.credit)}</span>${teacher ? "" : `<a href="#/">כל התחנות</a>`}</footer>
+      </main>`;
+    bindLogout(app);
+    const game = GAMES[u.gameType];
+    if (game) cleanup = game($("#game", app), u) || null;
+  }
+
+  /* =====================================================================
+     GAMES
+     ===================================================================== */
+  const GAMES = {};
+
+  /* ---------- 1. Beethoven: emotion machine + motif counting ---------- */
+  GAMES.beethoven = function (root) {
+    Sound.preload(["vln-spic", "vln-pizz", "vln-sus", "vc-spic", "perc:timpani"]);
+    root.innerHTML = `
+      <section class="panel">
+        <h2>שיחה ללא מילים</h2>
+        <p class="lead">בחרו רגש ושמעו איך מוטיב ארבעת הצלילים של בטהובן נשמע בו. אחר כך נסו לדבר ככה זה עם זה, בלי מילים.</p>
+        <div class="choice-grid" id="moods">
+          <button class="choice" type="button" data-mood="suspicion"><b>חשד</b><span>שקט, מתגנב ומתוח</span></button>
+          <button class="choice" type="button" data-mood="fight"><b>מריבה</b><span>חזק, מהיר וחד</span></button>
+          <button class="choice" type="button" data-mood="love"><b>התאהבות</b><span>רך, איטי ועדין</span></button>
+          <button class="choice" type="button" data-mood="laugh"><b>צחוק</b><span>קופצני וגבוה</span></button>
+        </div>
+        <div class="motif" id="motif" aria-hidden="true" style="margin:18px 0"><i></i><i></i><i></i><i></i></div>
+        <h3 style="margin-top:22px">"הריצה"</h3>
+        <p class="lead">המוטיב חוזר שוב ושוב, מהר יותר וחזק יותר, עד שכל התזמורת מתפרצת בפורטה.</p>
+        <button class="btn big" type="button" id="run">${ICON.play}<span>השמיעו את הריצה</span></button>
+      </section>
+      <section class="panel">
+        <h2>אתגר ספירת המוטיב</h2>
+        <p class="lead">הקשיבו היטב וספרו כמה פעמים מופיע המוטיב.</p>
+        <button class="btn" type="button" id="count-start">${ICON.play}<span>התחילו אתגר הקשבה</span></button>
+        <div class="guesses" id="guesses">
+          ${[2, 3, 4, 5].map((n) => `<button class="btn ghost" type="button" data-n="${n}" disabled>${n} פעמים</button>`).join("")}
+        </div>
+        <p class="status" id="count-msg">מוכנים? לחצו על "התחילו אתגר הקשבה".</p>
+      </section>`;
+
+    const dots = $$("#motif i", root);
+    function light(t, idx) { atTime(t, () => { dots.forEach((d) => d.classList.remove("now")); if (idx >= 0) dots[idx].classList.add("now"); }); }
+
+    const MOODS = {
+      suspicion: { inst: "vln-pizz", notes: [67, 67, 67, 63], step: 0.34, gain: 0.4 },
+      fight: { inst: "vln-spic", notes: [67, 67, 67, 63], step: 0.15, gain: 1, cello: true },
+      love: { inst: "vln-sus", notes: [76, 76, 76, 72], step: 0.5, gain: 0.5, dur: 0.46 },
+      laugh: { inst: "vln-pizz", notes: [79, 79, 79, 76, 81, 81, 81, 77], step: 0.11, gain: 0.8 }
+    };
+    function motif(m, t0) {
+      const c = MOODS[m];
+      c.notes.forEach((n, i) => {
+        const t = t0 + i * c.step;
+        const last = i === c.notes.length - 1;
+        Sound.note(c.inst, n, { when: t, gain: c.gain, dur: c.dur ? (last ? 1.3 : c.dur) : undefined, release: last ? 0.4 : 0.08 });
+        if (c.cello) Sound.note("vc-spic", n - 12, { when: t, gain: 0.8 });
+        if (c.cello && last) Sound.note("vln-sus", n, { when: t, gain: 0.55, dur: 1.1, release: 0.4 });
+        light(t, i % 4);
+      });
+      light(t0 + c.notes.length * c.step + (c.dur ? 1.2 : 0.4), -1);
+    }
+    $$("#moods .choice", root).forEach((b) => b.addEventListener("click", () => {
+      $$("#moods .choice", root).forEach((x) => x.classList.toggle("on", x === b));
+      motif(b.dataset.mood, Sound.now() + 0.05);
+    }));
+
+    $("#run", root).addEventListener("click", () => {
+      let t = Sound.now() + 0.05;
+      const reps = [[67, 63], [65, 62], [68, 67], [70, 68], [72, 70], [74, 72]];
+      reps.forEach(([a, b], r) => {
+        const step = 0.2 - r * 0.018;
+        const g = 0.22 + r * 0.15;
+        [a, a, a, b].forEach((n, i) => {
+          Sound.note("vln-spic", n, { when: t + i * step, gain: Math.min(1, g) });
+          if (r >= 2) Sound.note("vc-spic", n - 12, { when: t + i * step, gain: Math.min(1, g * 0.8) });
+          light(t + i * step, i);
+        });
+        t += step * 4 + 0.04;
+      });
+      [72, 75, 79].forEach((n) => Sound.note("vln-sus", n, { when: t, gain: 0.7, dur: 1.3, release: 0.4 }));
+      [72, 79].forEach((n) => Sound.note("vln-spic", n, { when: t, gain: 1 }));
+      Sound.note("vc-spic", 48, { when: t, gain: 1 });
+      Sound.note("vc-spic", 36, { when: t, gain: 1 });
+      Sound.perc("timpani", { when: t, gain: 0.9 });
+      light(t + 1.6, -1);
+    });
+
+    let target = 0, busy = false;
+    const msg = $("#count-msg", root);
+    const guessBtns = $$("#guesses button", root);
+    $("#count-start", root).addEventListener("click", () => {
+      if (busy) return;
+      busy = true;
+      target = 2 + rand(4);
+      guessBtns.forEach((b) => { b.disabled = true; b.classList.remove("on"); });
+      msg.className = "status"; msg.textContent = "מקשיבים... ספרו בשקט.";
+      let t = Sound.now() + 0.1;
+      const shapes = [[67, 63], [65, 62], [67, 63], [68, 65], [63, 60]];
+      for (let r = 0; r < target; r++) {
+        const [a, b] = shapes[r % shapes.length];
+        [a, a, a, b].forEach((n, i) => { Sound.note("vln-spic", n, { when: t + i * 0.16, gain: 0.85 }); light(t + i * 0.16, i); });
+        t += 0.64 + 0.35 + Math.random() * 0.4;
+      }
+      light(t, -1);
+      atTime(t, () => { busy = false; guessBtns.forEach((b) => (b.disabled = false)); msg.textContent = "כמה פעמים שמעתם את המוטיב?"; });
+    });
+    guessBtns.forEach((b) => b.addEventListener("click", () => {
+      const n = Number(b.dataset.n);
+      guessBtns.forEach((x) => x.classList.toggle("on", x === b));
+      if (n === target) { msg.className = "status good"; msg.textContent = `נכון! המוטיב הופיע ${target} פעמים.`; Sound.note("xylo", 84, { gain: 0.5 }); Sound.note("xylo", 91, { when: Sound.now() + 0.12, gain: 0.5 }); }
+      else { msg.className = "status bad"; msg.textContent = `כמעט. הפעם המוטיב הופיע ${target} פעמים. נסו עוד סיבוב.`; }
+      guessBtns.forEach((x) => (x.disabled = true));
+    }));
+  };
+
+  /* ---------- 2. Samba groove lab ---------- */
+  GAMES.samba = function (root) {
+    Sound.preload(["perc:surdo", "perc:surdo-soft", "perc:shaker", "perc:cowbell"]);
+    root.innerHTML = `
+      <section class="panel">
+        <h2>רובוט מול סמבה</h2>
+        <p class="lead">הדליקו וכבו כל שכבה, שנו את המהירות ואת התנודה, ושמעו איך רובוט הופך לסמבה ברזילאית.</p>
+        <div class="choice-grid" id="layers" style="grid-template-columns:1fr">
+          <button class="choice on" type="button" data-l="surdo" aria-pressed="true"><b>1. סורדו (בס)</b><span>פעימה 1 רכה, פעימה 2 כבדה</span></button>
+          <button class="choice on" type="button" data-l="shaker" aria-pressed="true"><b>2. מנוע (גאנזה)</b><span>רצף חלקי 16: טא-קא-די-מי</span></button>
+          <button class="choice on" type="button" data-l="agogo" aria-pressed="true"><b>3. פעמון אגוגו (פרטידו אלטו)</b><span>מקצב סינקופטי בשני צלילים</span></button>
+        </div>
+        <div class="grid2" style="margin:18px 0">
+          <label class="slider sub"><span class="top">תנודה (Suingue) <span class="val" id="sw-val"></span></span>
+            <input type="range" id="sw" min="0" max="100" value="85">
+            <span class="ends"><span>רובוט</span><span>סמבה חיה</span></span></label>
+          <label class="slider sub"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
+            <input type="range" id="bpm" min="70" max="150" value="110">
+            <span class="ends"><span>איטי לתרגול</span><span>קרנבל</span></span></label>
+        </div>
+        <div class="row" style="margin-bottom:16px">
+          <button class="btn ghost" type="button" id="robot">רובוט (0%)</button>
+          <button class="btn ghost" type="button" id="groove">סמבה (90%)</button>
+        </div>
+        <div class="beats" aria-hidden="true" style="margin-bottom:16px">
+          <div class="beat"><span class="n">1</span><span class="w">רך</span></div>
+          <div class="beat acc"><span class="n" dir="ltr">2!</span><span class="w">כבד</span></div>
+        </div>
+        <button class="btn big" type="button" id="toggle">${ICON.play}<span>הפעילו את הבטריה</span></button>
+      </section>`;
+
+    const layers = { surdo: true, shaker: true, agogo: true };
+    const sw = $("#sw", root), bpm = $("#bpm", root);
+    const swVal = $("#sw-val", root), bpmVal = $("#bpm-val", root);
+    const beats = $$(".beat", root);
+    function labels() {
+      const v = Number(sw.value);
+      swVal.textContent = `${v}% ${v < 20 ? "- רובוט ישר" : v < 60 ? "- מתחיל לזוז" : "- סמבה חיה"}`;
+      bpmVal.innerHTML = `<bdi>${bpm.value} BPM</bdi>`;
+    }
+    sw.addEventListener("input", labels); bpm.addEventListener("input", labels); labels();
+    $("#robot", root).addEventListener("click", () => { sw.value = 0; labels(); });
+    $("#groove", root).addEventListener("click", () => { sw.value = 90; labels(); });
+    $$("#layers .choice", root).forEach((b) => b.addEventListener("click", () => {
+      layers[b.dataset.l] = !layers[b.dataset.l];
+      b.classList.toggle("on", layers[b.dataset.l]);
+      b.setAttribute("aria-pressed", layers[b.dataset.l]);
+    }));
+
+    // Partido alto agogo over 2 bars of 2/4 (16 sixteenths): H = high bell, L = low bell
+    const AGOGO = ["H", null, null, "L", null, null, "H", null, "L", null, "H", null, "L", null, "H", null];
+    const loop = makeLoop((i, t) => {
+      const beatDur = 60 / Number(bpm.value);
+      const s = Number(sw.value) / 100;
+      const sub = i % 4, beat = Math.floor(i / 4) % 2;
+      const offs = [0, 0.25 + 0.03 * s, 0.5 - 0.045 * s, 0.75 - 0.045 * s];
+      const when = t + (offs[sub] - sub * 0.25) * beatDur;
+      if (sub === 0) {
+        if (layers.surdo) Sound.perc(beat === 1 ? "surdo" : "surdo-soft", { when, gain: beat === 1 ? 1 : 0.55 });
+        atTime(when, () => beats.forEach((b, k) => b.classList.toggle("now", k === beat)));
+      }
+      if (layers.shaker) Sound.perc("shaker", { when, gain: (sub === 0 || sub === 3) ? 0.3 + 0.35 * s : 0.3 - 0.12 * s, dur: beatDur * 0.24, release: 0.03 });
+      const bell = AGOGO[i % 16];
+      if (layers.agogo && bell) Sound.perc("cowbell", { when, rate: bell === "H" ? 1.12 : 0.84, gain: 0.55 });
+      return beatDur / 4;
+    });
+    const btn = $("#toggle", root);
+    btn.addEventListener("click", () => {
+      if (loop.running) { loop.stop(); beats.forEach((b) => b.classList.remove("now")); btn.innerHTML = `${ICON.play}<span>הפעילו את הבטריה</span>`; }
+      else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הבטריה</span>`; }
+    });
+  };
+
+  /* ---------- 3. Flight of the bumblebee ---------- */
+  GAMES.bumblebee = function (root) {
+    Sound.preload(["solo-vln"]);
+    root.innerHTML = `
+      <section class="panel">
+        <p class="lead">אתם המנצחים: שלטו במהירות המעוף ובמרחק של הדבורה מהאוזן.</p>
+        <canvas class="stage" id="bee" height="200" aria-label="הדבורה עפה"></canvas>
+        <div class="grid2" style="margin:16px 0">
+          <div class="sub">
+            <label class="slider"><span class="top">מהירות (טמפו) <span class="val" id="t-val"></span></span>
+              <input type="range" id="tempo" min="60" max="220" value="150">
+              <span class="ends"><span>Largo</span><span>Presto</span></span></label>
+            <div class="row stretch" style="margin-top:12px">
+              <button class="btn ghost" type="button" id="accel">האצה (Accelerando)</button>
+              <button class="btn ghost" type="button" id="rit">האטה (Ritardando)</button>
+            </div>
+          </div>
+          <label class="slider sub"><span class="top">מרחק מהאוזן <span class="val" id="d-val"></span></span>
+            <input type="range" id="dist" min="10" max="100" value="80">
+            <span class="ends"><span>רחוק (פיאנו)</span><span>ליד האוזן (פורטה)</span></span></label>
+        </div>
+        <button class="btn big" type="button" id="fly">${ICON.play}<span>שחררו את הדבורה</span></button>
+      </section>`;
+
+    const tempo = $("#tempo", root), dist = $("#dist", root);
+    function labels() {
+      const v = Number(tempo.value);
+      const name = v < 90 ? "Largo" : v < 130 ? "Allegro" : "Presto";
+      $("#t-val", root).innerHTML = `<bdi>${v}</bdi> ${name}`;
+      const d = Number(dist.value);
+      $("#d-val", root).textContent = d < 40 ? "רחוק" : d < 70 ? "באמצע" : "קרוב מאוד";
+    }
+    tempo.addEventListener("input", labels); dist.addEventListener("input", labels); labels();
+
+    let ramp = null;
+    function rampTo(delta) {
+      clearInterval(ramp);
+      const target = Math.max(60, Math.min(220, Number(tempo.value) + delta));
+      ramp = setInterval(() => {
+        const v = Number(tempo.value);
+        if (v === target) return clearInterval(ramp);
+        tempo.value = v + Math.sign(target - v) * 2; labels();
+      }, 60);
+    }
+    $("#accel", root).addEventListener("click", () => rampTo(50));
+    $("#rit", root).addEventListener("click", () => rampTo(-50));
+
+    // chromatic, falling and rising like the real flight
+    const LINE = [81, 80, 79, 78, 77, 82, 81, 80, 79, 78, 77, 76, 77, 76, 75, 74, 73, 78, 77, 76, 75, 74, 73, 72, 73, 74, 75, 76, 77, 78, 79, 80];
+    const loop = makeLoop((i, t) => {
+      const step = 60 / Number(tempo.value) / 4;
+      const g = 0.06 + (Number(dist.value) / 100) * 0.85;
+      Sound.note("solo-vln", LINE[i % LINE.length], { when: t, gain: g, dur: Math.min(0.25, step * 1.05), release: 0.04 });
+      return step;
+    });
+
+    // vector bee on canvas
+    const cv = $("#bee", root), cx = cv.getContext("2d");
+    let x = 0.2, dir = 1, raf = 0, last = 0;
+    function size() { const r = window.devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = 200 * r; cx.setTransform(r, 0, 0, r, 0, 0); }
+    size(); window.addEventListener("resize", size);
+    function draw(ts) {
+      const w = cv.clientWidth, h = 200;
+      const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
+      if (loop.running) { x += dir * dt * (Number(tempo.value) / 520); if (x > 0.92) dir = -1; if (x < 0.08) dir = 1; }
+      cx.clearRect(0, 0, w, h);
+      cx.strokeStyle = "#c9cdd3"; cx.setLineDash([4, 7]); cx.lineWidth = 2; cx.beginPath();
+      for (let px = 0; px <= w; px += 8) { const py = h / 2 + Math.sin(px * 0.025) * 34; px ? cx.lineTo(px, py) : cx.moveTo(px, py); }
+      cx.stroke(); cx.setLineDash([]);
+      const bx = x * w, by = h / 2 + Math.sin(bx * 0.025) * 34;
+      const s = 0.55 + (Number(dist.value) / 100) * 0.9;
+      const flap = loop.running ? Math.sin(ts / 30) * 0.5 : 0;
+      cx.save(); cx.translate(bx, by); cx.scale(dir * s, s);
+      cx.fillStyle = "rgba(37,87,167,.22)";
+      cx.beginPath(); cx.ellipse(-4, -20 - flap * 6, 12, 18, -0.5 + flap * 0.4, 0, Math.PI * 2); cx.fill();
+      cx.beginPath(); cx.ellipse(8, -18 - flap * 6, 10, 15, 0.4 - flap * 0.4, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = "#e3a008"; cx.beginPath(); cx.ellipse(0, 0, 26, 17, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = "#17191d";
+      [-10, 2].forEach((sx) => { cx.fillRect(sx, -16, 6, 32); });
+      cx.beginPath(); cx.arc(24, -2, 9, 0, Math.PI * 2); cx.fill();
+      cx.beginPath(); cx.moveTo(-26, 0); cx.lineTo(-36, -3); cx.lineTo(-26, 5); cx.fill();
+      cx.restore();
+      raf = requestAnimationFrame(draw);
+    }
+    raf = requestAnimationFrame(draw);
+
+    const btn = $("#fly", root);
+    btn.addEventListener("click", () => {
+      if (loop.running) { loop.stop(); btn.innerHTML = `${ICON.play}<span>שחררו את הדבורה</span>`; }
+      else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הדבורה</span>`; }
+    });
+    return () => { cancelAnimationFrame(raf); clearInterval(ramp); window.removeEventListener("resize", size); };
+  };
+
+  /* ---------- 4. Take Five: meter machine + 3+2 dodge ---------- */
+  GAMES.takefive = function (root) {
+    Sound.preload(["piano", "vln-pizz", "vc-spic", "perc:ride", "perc:surdo-soft", "perc:snare-tap", "perc:claves", "perc:shaker", "perc:surdo", "perc:woodblock-lo"]);
+    const KEY = "yom_muzikali_meter_phrases_v3";
+    const NAME = { 5: "five", 4: "four", 3: "three" };
+    const ACC = { 5: [0, 3], 4: [0, 2], 3: [0] };
+    const base = {};
+    [5, 4, 3].forEach((m) => {
+      base[m] = ((DATA.takeFivePhrases || {})[NAME[m]] || []).map((p) => String(p.words || "").split("|").map((w) => w.trim()));
+    });
+    let mine = {};
+    try { mine = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+    const phrases = (m) => base[m].concat(mine[m] || []);
+    const sel = { 5: 0, 4: 0, 3: 0 };
+    let meter = 5, mode = "takefive", score = 0;
+
+    root.innerHTML = `
+      <section class="panel">
+        <h2>משקלים במילים</h2>
+        <p class="lead">בחרו מוזיקה ומשקל, הפעילו, ומחאו כף על הפעימות המודגשות. אפשר גם לכתוב מילים משלכם.</p>
+        <div class="chips" id="modes" style="margin-bottom:14px">
+          <button class="chip on" type="button" data-m="takefive">גרוב Take Five</button>
+          <button class="chip" type="button" data-m="tension">מנגינת מתח</button>
+          <button class="chip" type="button" data-m="pop">קצב שיר רגיל</button>
+          <label class="chip" style="display:inline-flex;align-items:center;cursor:pointer">שיר מהמחשב<input type="file" id="file" accept="audio/*" class="sr-only"></label>
+        </div>
+        <audio id="own" controls hidden style="width:100%;margin-bottom:14px"></audio>
+        <div class="row stretch" id="meters" style="margin-bottom:14px">
+          <button class="btn on" type="button" data-n="5">5/4</button>
+          <button class="btn ghost" type="button" data-n="4">4/4</button>
+          <button class="btn ghost" type="button" data-n="3">3/4</button>
+        </div>
+        <label class="slider sub" style="margin-bottom:14px"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
+          <input type="range" id="bpm" min="70" max="200" value="150">
+          <span class="ends"><span>איטי</span><span>מהיר</span></span></label>
+        <div class="beats" id="beats" style="margin-bottom:12px"></div>
+        <div class="chips" id="phr" style="margin-bottom:12px"></div>
+        <details class="sub" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:700;min-height:32px">כתיבת משפט משלכם</summary>
+          <div class="syl" id="syl" style="margin-top:10px"></div></details>
+        <div class="row stretch" style="margin-bottom:12px">
+          <button class="btn" type="button" id="toggle">${ICON.play}<span>הפעילו</span></button>
+          <span class="badge" style="flex:0 0 auto">ניקוד: <span id="score">0</span></span>
+        </div>
+        <button class="btn big ghost" type="button" id="tap" style="min-height:84px">מחאו כאן על הדגש</button>
+      </section>
+      <section class="panel">
+        <h2>התחמקות בקצב 3+2</h2>
+        <p class="lead">הצורות נופלות על הפעימות המודגשות (1 ו-4). זוזו ימינה ושמאלה כדי להתחמק: גררו באצבע, השתמשו בחיצים או בכפתורים.</p>
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <div class="chips" id="lvl"><button class="chip on" type="button" data-d="easy">קל</button><button class="chip" type="button" data-d="med">בינוני</button><button class="chip" type="button" data-d="fast">מהיר</button></div>
+          <span class="row"><span class="badge">ניקוד: <span id="d-score">0</span></span><span class="badge">חיים: <span id="d-lives">3</span></span></span>
+        </div>
+        <canvas class="stage" id="dodge" height="300" aria-label="משחק התחמקות"></canvas>
+        <div class="row stretch" style="margin-top:12px">
+          <button class="btn ghost" type="button" id="go-r">ימינה</button>
+          <button class="btn" type="button" id="d-start">${ICON.play}<span>התחילו</span></button>
+          <button class="btn ghost" type="button" id="go-l">שמאלה</button>
+        </div>
+      </section>`;
+
+    const bpm = $("#bpm", root);
+    const bpmLabel = () => ($("#bpm-val", root).innerHTML = `<bdi>${bpm.value} BPM</bdi>`);
+    bpm.addEventListener("input", bpmLabel); bpmLabel();
+
+    function words() { const p = phrases(meter); return p[sel[meter]] || p[0] || Array.from({ length: meter }, (_, i) => String(i + 1)); }
+    function renderBeats() {
+      const w = words();
+      $("#beats", root).innerHTML = Array.from({ length: meter }, (_, i) =>
+        `<div class="beat ${ACC[meter].includes(i) ? "acc" : ""}"><span class="n">${i + 1}</span><span class="w">${esc(w[i] || "")}</span></div>`).join("");
+      $("#phr", root).innerHTML = phrases(meter).map((p, i) => `<button class="chip ${i === sel[meter] ? "on" : ""}" type="button" data-i="${i}">${esc(p.join(" "))}</button>`).join("");
+      $$("#phr .chip", root).forEach((c) => c.addEventListener("click", () => { sel[meter] = Number(c.dataset.i); renderBeats(); }));
+      $("#syl", root).innerHTML = Array.from({ length: meter }, (_, i) => `<input type="text" aria-label="פעימה ${i + 1}" placeholder="${i + 1}" value="${esc(w[i] || "")}">`).join("")
+        + `<button class="btn" type="button" id="add">הוספה</button>`;
+      $("#add", root).addEventListener("click", () => {
+        const vals = $$("#syl input", root).map((x, i) => x.value.trim() || String(i + 1));
+        mine[meter] = (mine[meter] || []).concat([vals]);
+        try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) {}
+        sel[meter] = phrases(meter).length - 1; renderBeats(); toast("המשפט נוסף");
+      });
+      const acc = ACC[meter].map((i) => i + 1);
+      $("#tap", root).textContent = acc.length > 1 ? `מחאו כאן על הדגשים (${acc.join(" ו-")})` : `מחאו כאן על הדגש (${acc[0]})`;
+    }
+    renderBeats();
+
+    $$("#meters .btn", root).forEach((b) => b.addEventListener("click", () => {
+      meter = Number(b.dataset.n);
+      $$("#meters .btn", root).forEach((x) => { x.classList.toggle("on", x === b); x.classList.toggle("ghost", x !== b); });
+      renderBeats();
+    }));
+    const own = $("#own", root);
+    $$("#modes .chip[data-m]", root).forEach((c) => c.addEventListener("click", () => {
+      mode = c.dataset.m; own.pause(); own.hidden = true;
+      $$("#modes .chip", root).forEach((x) => x.classList.toggle("on", x === c));
+      const m = mode === "pop" ? 4 : 5;
+      if (meter !== m) $(`#meters [data-n="${m}"]`, root).click();
+    }));
+    $("#file", root).addEventListener("change", (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      own.src = URL.createObjectURL(f); own.hidden = false; mode = "custom";
+      $$("#modes .chip", root).forEach((x) => x.classList.toggle("on", x.contains(e.target)));
+      own.play().catch(() => {});
+      toast("השיר נטען. הפעימות ימשיכו לרוץ על המסך בלי צלילים נוספים.");
+    });
+
+    const piano = (notes, t, g, d) => notes.forEach((n) => Sound.note("piano", n, { when: t, gain: g, dur: d, release: 0.25 }));
+    const CHORDS = { C: [60, 64, 67], G: [59, 62, 67], Am: [60, 64, 69], F: [60, 65, 69] };
+    const BASS = { C: 36, G: 43, Am: 45, F: 41 };
+    const beatsLog = [];
+    const loop = makeLoop((i, t) => {
+      const bd = 60 / Number(bpm.value);
+      const beat = i % meter, bar = Math.floor(i / meter);
+      const acc = ACC[meter].includes(beat);
+      beatsLog.push({ t, acc }); if (beatsLog.length > 12) beatsLog.shift();
+      atTime(t, () => $$("#beats .beat", root).forEach((b, k) => b.classList.toggle("now", k === beat)));
+      if (mode === "custom") return bd;
+      if (mode === "takefive" && meter === 5) {
+        // Ebm for 3 beats, Bbm for 2 (the 3+2 vamp)
+        if (beat === 0) { piano([63, 66, 70], t, 0.42, bd * 0.9); Sound.note("piano", 39, { when: t, gain: 0.5, dur: bd * 2.5, release: 0.3 }); }
+        if (beat === 1) piano([63, 66, 70], t + bd * 0.66, 0.3, bd * 0.3);
+        if (beat === 3) { piano([61, 65, 70], t, 0.42, bd * 1.6); Sound.note("piano", 34, { when: t, gain: 0.5, dur: bd * 1.8, release: 0.3 }); }
+        Sound.perc("ride", { when: t, gain: acc ? 0.32 : 0.22 });
+        if (beat === 1 || beat === 3) Sound.perc("ride", { when: t + bd * 0.66, gain: 0.16 });
+        if (acc) Sound.perc("surdo-soft", { when: t, gain: 0.55 });
+      } else if (mode === "tension") {
+        const line = meter === 5 ? [55, 55, 58, 60, 55] : meter === 4 ? [55, 58, 60, 58] : [55, 58, 60];
+        Sound.note("vln-pizz", line[beat], { when: t, gain: acc ? 0.75 : 0.45 });
+        if (acc) Sound.note("vc-spic", 43, { when: t, gain: 0.7 });
+        Sound.perc("shaker", { when: t, gain: 0.2, dur: bd * 0.3 });
+      } else if (meter === 3) {
+        const ch = bar % 2 ? "G" : "C";
+        if (beat === 0) Sound.note("piano", BASS[ch], { when: t, gain: 0.55, dur: bd * 0.9 });
+        else piano(CHORDS[ch], t, 0.3, bd * 0.6);
+        if (beat === 0) Sound.perc("surdo-soft", { when: t, gain: 0.45 });
+      } else {
+        const prog = ["C", "G", "Am", "F"];
+        const ch = prog[bar % 4];
+        if (beat % 2 === 0) { piano(CHORDS[ch], t, beat === 0 ? 0.42 : 0.3, bd * 1.6); Sound.perc("surdo-soft", { when: t, gain: 0.6 }); }
+        if (beat === 0) Sound.note("piano", BASS[ch], { when: t, gain: 0.5, dur: bd * 3.5, release: 0.3 });
+        if (beat % 2 === 1 || meter === 5 && beat === 4) Sound.perc("snare-tap", { when: t, gain: 0.55 });
+        Sound.perc("shaker", { when: t + bd / 2, gain: 0.18, dur: bd * 0.3 });
+      }
+      return 60 / Number(bpm.value);
+    });
+    const tg = $("#toggle", root);
+    tg.addEventListener("click", () => {
+      if (loop.running) { loop.stop(); $$("#beats .beat", root).forEach((b) => b.classList.remove("now")); tg.innerHTML = `${ICON.play}<span>הפעילו</span>`; }
+      else { loop.start(); tg.innerHTML = `${ICON.stop}<span>עצרו</span>`; }
+    });
+    $("#tap", root).addEventListener("pointerdown", () => {
+      Sound.perc("claves", { gain: 0.8 });
+      if (!loop.running) return;
+      const t = Sound.now();
+      let best = null;
+      beatsLog.forEach((b) => { if (!best || Math.abs(b.t - t) < Math.abs(best.t - t)) best = b; });
+      if (best && best.acc && Math.abs(best.t - t) < 0.17) { score += 10; $("#score", root).textContent = score; }
+    });
+
+    /* --- dodge --- */
+    const cv = $("#dodge", root), cx = cv.getContext("2d");
+    const H = 300, LANES = 5;
+    const DIFF = { easy: { bpm: 95, fall: 95 }, med: { bpm: 120, fall: 130 }, fast: { bpm: 150, fall: 170 } };
+    let diff = "easy", running = false, shapes = [], px = 0.5, move = 0, lives = 3, dscore = 0, dbeat = -1, raf = 0, last = 0, over = false;
+    function size() { const r = window.devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); }
+    size(); window.addEventListener("resize", size);
+    $$("#lvl .chip", root).forEach((c) => c.addEventListener("click", () => { diff = c.dataset.d; $$("#lvl .chip", root).forEach((x) => x.classList.toggle("on", x === c)); }));
+
+    const dloop = makeLoop((i, t) => {
+      const bd = 60 / DIFF[diff].bpm;
+      const beat = i % 5, acc = beat === 0 || beat === 3;
+      Sound.perc(acc ? "surdo" : "shaker", { when: t, gain: acc ? 0.75 : 0.22, dur: acc ? undefined : 0.12 });
+      atTime(t, () => {
+        dbeat = beat;
+        if (!acc || !running) return;
+        const n = dscore < 10 ? 1 + rand(2) : dscore < 25 ? 2 + rand(2) : 3 + rand(2);
+        const lanePlayer = Math.min(LANES - 1, Math.floor(px * LANES));
+        const pool = shuffle([...Array(LANES).keys()].filter((l) => l !== lanePlayer));
+        const lanes = [lanePlayer].concat(pool).slice(0, Math.min(n, LANES - 1));
+        lanes.forEach((l) => shapes.push({ lane: l, y: -20, kind: rand(3), hit: false }));
+      });
+      return bd;
+    });
+    function draw(ts) {
+      const w = cv.clientWidth;
+      const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
+      if (running) {
+        px = Math.max(0.05, Math.min(0.95, px + move * dt * 0.9));
+        const laneW = w / LANES, ppx = px * w, py = H - 28;
+        shapes.forEach((s) => {
+          s.y += DIFF[diff].fall * dt;
+          const sx = s.lane * laneW + laneW / 2;
+          if (!s.hit && Math.abs(s.y - py) < 26 && Math.abs(sx - ppx) < laneW * 0.42) {
+            s.hit = true; lives--; $("#d-lives", root).textContent = lives;
+            Sound.perc("woodblock-lo", { gain: 0.9 });
+            if (lives <= 0) endGame();
+          }
+        });
+        const before = shapes.length;
+        shapes = shapes.filter((s) => s.y < H + 30);
+        const passed = before - shapes.length;
+        if (passed) { dscore += passed; $("#d-score", root).textContent = dscore; }
+      }
+      cx.clearRect(0, 0, w, H);
+      // beat strip: 3+2, first beat on the right
+      for (let i = 0; i < 5; i++) {
+        const bx = w / 2 + 60 - i * 30 - (i >= 3 ? 12 : 0);
+        cx.beginPath(); cx.arc(bx, 18, dbeat === i && running ? 9 : 6, 0, Math.PI * 2);
+        cx.fillStyle = dbeat === i && running ? "#2557a7" : (i === 0 || i === 3) ? "#7f9ac6" : "#c9cdd3"; cx.fill();
+      }
+      const laneW = w / LANES;
+      shapes.forEach((s) => {
+        const sx = s.lane * laneW + laneW / 2, r = Math.min(20, laneW * 0.3);
+        cx.fillStyle = ["#b3261e", "#e3a008", "#1f7a3d"][s.kind];
+        cx.beginPath();
+        if (s.kind === 0) cx.arc(sx, s.y, r, 0, Math.PI * 2);
+        else if (s.kind === 1) cx.rect(sx - r, s.y - r, r * 2, r * 2);
+        else { cx.moveTo(sx, s.y - r); cx.lineTo(sx + r, s.y + r); cx.lineTo(sx - r, s.y + r); cx.closePath(); }
+        cx.fill();
+      });
+      cx.fillStyle = "#2557a7";
+      const pxx = px * w; cx.beginPath();
+      if (cx.roundRect) cx.roundRect(pxx - 20, H - 44, 40, 32, 8); else cx.rect(pxx - 20, H - 44, 40, 32);
+      cx.fill();
+      if (!running) {
+        cx.fillStyle = "#17191d"; cx.font = "700 20px Rubik, sans-serif"; cx.textAlign = "center";
+        cx.fillText(over ? `המשחק נגמר. ניקוד: ${dscore}` : "לחצו על התחילו", w / 2, H / 2);
+      }
+      raf = requestAnimationFrame(draw);
+    }
+    raf = requestAnimationFrame(draw);
+    const dbtn = $("#d-start", root);
+    function endGame() { running = false; over = true; dloop.stop(); dbtn.innerHTML = `${ICON.play}<span>שוב</span>`; }
+    dbtn.addEventListener("click", () => {
+      if (running) { running = false; dloop.stop(); dbtn.innerHTML = `${ICON.play}<span>התחילו</span>`; return; }
+      shapes = []; lives = 3; dscore = 0; over = false; px = 0.5;
+      $("#d-lives", root).textContent = lives; $("#d-score", root).textContent = 0;
+      running = true; dloop.start(); dbtn.innerHTML = `${ICON.stop}<span>עצרו</span>`;
+    });
+    const hold = (el, dirv) => {
+      el.addEventListener("pointerdown", (e) => { e.preventDefault(); move = dirv; });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => el.addEventListener(ev, () => { if (move === dirv) move = 0; }));
+    };
+    hold($("#go-r", root), 1); hold($("#go-l", root), -1);
+    const toX = (e) => { const r = cv.getBoundingClientRect(); px = Math.max(0.05, Math.min(0.95, (e.clientX - r.left) / r.width)); };
+    cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); toX(e); });
+    cv.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "touch") toX(e); });
+    const kd = (e) => { if (!running) return; if (e.key === "ArrowRight") { move = 1; e.preventDefault(); } if (e.key === "ArrowLeft") { move = -1; e.preventDefault(); } };
+    const ku = (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") move = 0; };
+    window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
+
+    return () => {
+      cancelAnimationFrame(raf); own.pause();
+      window.removeEventListener("resize", size); window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
+    };
+  };
+
+  /* ---------- 5. Pentatonic xylophone ---------- */
+  GAMES.pentatonic = function (root) {
+    Sound.preload(["xylo", "marimba", "perc:woodblock-hi", "perc:woodblock-lo", "perc:claves", "perc:tumba", "perc:conga", "perc:shaker"]);
+    const NOTES = [{ n: "דו", m: 72 }, { n: "רה", m: 74 }, { n: "מי", m: 76 }, { n: "סול", m: 79 }, { n: "לה", m: 81 }];
+    const SHADES = ["#6f1f55", "#7e2562", "#8e2c6e", "#a3427f", "#b75a92"];
+    root.innerHTML = `
+      <section class="panel">
+        <h2>נגנו חופשי</h2>
+        <p class="lead">חמישה צלילים, ואי אפשר לטעות: כל צירוף נשמע טוב. אפשר להפעיל ליווי מסין, מקונגו או מגוואטמלה.</p>
+        <div class="row" style="margin-bottom:14px">
+          <div class="chips" id="cul"><button class="chip on" type="button" data-c="china">סין</button><button class="chip" type="button" data-c="congo">קונגו</button><button class="chip" type="button" data-c="guatemala">גוואטמלה</button></div>
+          <button class="btn" type="button" id="beat">${ICON.play}<span>ליווי</span></button>
+        </div>
+        <div class="xylo" id="xylo">
+          ${NOTES.map((x, i) => `<button type="button" data-i="${i}" style="height:${170 - i * 14}px;background:${SHADES[i]}">${x.n}<small>צליל ${i + 1}</small></button>`).join("")}
+        </div>
+      </section>
+      <div class="grid2">
+        <section class="panel">
+          <h2>שאלה ותשובה</h2>
+          <p class="lead">הקשיבו לשלושה צלילים ונגנו אותם בחזרה באותו סדר.</p>
+          <div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" type="button" id="echo">השמיעו שאלה</button><span class="badge">ניקוד: <span id="e-score">0</span></span></div>
+          <p class="status" id="e-msg">לחצו על "השמיעו שאלה".</p>
+        </section>
+        <section class="panel">
+          <h2>המציאו סיומת אחרת</h2>
+          <p class="lead">חצי תיבה מתנגן, ואתם ממציאים סיומת של 2 צלילים. כל פעם סיומת חדשה.</p>
+          <div class="row" style="margin-bottom:12px"><button class="btn" type="button" id="end">השמיעו פתיחה</button><button class="btn ghost" type="button" id="new">פתיחה חדשה</button></div>
+          <p class="status" id="n-msg">סיומות מקוריות: 0</p>
+          <div class="chips" id="hist" style="margin-top:10px"></div>
+        </section>
+      </div>`;
+    const bars = $$("#xylo button", root);
+    function flash(i, t) { atTime(t, () => { bars[i].classList.add("hit"); later(() => bars[i].classList.remove("hit"), 140); }); }
+    function sound(i, t) { Sound.note("xylo", NOTES[i].m, { when: t, gain: 0.8 }); flash(i, t); }
+    function sequence(seq, onDone) {
+      const t0 = Sound.now() + 0.08;
+      seq.forEach((n, k) => sound(n, t0 + k * 0.42));
+      if (onDone) atTime(t0 + seq.length * 0.42, onDone);
+    }
+
+    let echo = [], user = [], eScore = 0, ending = false, opening = [], mineEnd = [], used = new Set(), count = 0;
+    const eMsg = $("#e-msg", root), nMsg = $("#n-msg", root);
+    bars.forEach((b) => b.addEventListener("pointerdown", () => {
+      const i = Number(b.dataset.i);
+      sound(i, Sound.now());
+      if (echo.length) {
+        user.push(i);
+        const k = user.length - 1;
+        if (user[k] !== echo[k]) { eMsg.className = "status bad"; eMsg.textContent = "כמעט. נסו שוב מההתחלה, או השמיעו שאלה חדשה."; user = []; }
+        else if (user.length === echo.length) { eScore++; $("#e-score", root).textContent = eScore; eMsg.className = "status good"; eMsg.textContent = "מדויק! נקודה אחת."; echo = []; user = []; }
+        return;
+      }
+      if (ending) {
+        mineEnd.push(i);
+        if (mineEnd.length < 2) { nMsg.className = "status"; nMsg.textContent = `${NOTES[i].n}... ועוד צליל אחד.`; return; }
+        const key = mineEnd.join("-"), names = mineEnd.map((x) => NOTES[x].n).join(" - ");
+        ending = false;
+        if (used.has(key)) { nMsg.className = "status bad"; nMsg.textContent = `את "${names}" כבר המצאתם. השמיעו פתיחה ונסו סיומת אחרת.`; mineEnd = []; return; }
+        used.add(key); count++;
+        nMsg.className = "status good"; nMsg.textContent = `סיומת חדשה: ${names}. סיומות מקוריות: ${count}`;
+        const chip = document.createElement("span"); chip.className = "chip"; chip.style.display = "inline-flex"; chip.style.alignItems = "center"; chip.textContent = names;
+        $("#hist", root).appendChild(chip);
+        const full = opening.concat(mineEnd); mineEnd = [];
+        later(() => sequence(full), 450);
+      }
+    }));
+    $("#echo", root).addEventListener("click", () => {
+      ending = false; echo = [rand(5), rand(5), rand(5)]; user = [];
+      eMsg.className = "status"; eMsg.textContent = "הקשיבו...";
+      sequence(echo, () => (eMsg.textContent = "תורכם: נגנו את 3 הצלילים."));
+    });
+    const OPEN = [[0, 2], [2, 3], [0, 3], [4, 3], [1, 2]];
+    function pick() { opening = OPEN[rand(OPEN.length)]; used = new Set(); $("#hist", root).innerHTML = ""; count = 0; }
+    function playOpening() {
+      echo = []; ending = false; mineEnd = [];
+      if (!opening.length) pick();
+      nMsg.className = "status"; nMsg.textContent = "הקשיבו לפתיחה...";
+      sequence(opening, () => { ending = true; nMsg.textContent = "תורכם: נגנו 2 צלילים לסיומת."; });
+    }
+    $("#end", root).addEventListener("click", playOpening);
+    $("#new", root).addEventListener("click", () => { pick(); playOpening(); });
+
+    let culture = "china";
+    $$("#cul .chip", root).forEach((c) => c.addEventListener("click", () => { culture = c.dataset.c; $$("#cul .chip", root).forEach((x) => x.classList.toggle("on", x === c)); }));
+    const loop = makeLoop((i, t) => {
+      const s = i % 8;
+      if (culture === "china") {
+        if (s % 2 === 0) Sound.perc("woodblock-hi", { when: t, gain: s === 0 ? 0.55 : 0.35 });
+        if (s === 0) Sound.perc("woodblock-lo", { when: t, gain: 0.5 });
+        if (s === 6) Sound.perc("claves", { when: t, gain: 0.35 });
+      } else if (culture === "congo") {
+        if (s === 0 || s === 3 || s === 6) Sound.perc("tumba", { when: t, gain: 0.8 });
+        if (s === 2 || s === 5) Sound.perc("conga", { when: t, gain: 0.55 });
+        Sound.perc("shaker", { when: t, gain: s % 2 ? 0.28 : 0.16, dur: 0.12 });
+      } else {
+        if (s === 0) Sound.note("marimba", 48, { when: t, gain: 0.75 });
+        if (s === 4) Sound.note("marimba", 55, { when: t, gain: 0.65 });
+        if (s === 3 || s === 7) Sound.note("marimba", 67, { when: t, gain: 0.35 });
+        if (s === 1 || s === 4 || s === 6) Sound.perc("claves", { when: t, gain: 0.3 });
+      }
+      return 0.22;
+    });
+    const bb = $("#beat", root);
+    bb.addEventListener("click", () => {
+      if (loop.running) { loop.stop(); bb.innerHTML = `${ICON.play}<span>ליווי</span>`; }
+      else { loop.start(); bb.innerHTML = `${ICON.stop}<span>עצירה</span>`; }
+    });
+  };
+
+  /* ---------------- bingo ---------------- */
+  const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  function renderBingo(app, teacher) {
+    Sound.preload(["xylo", "perc:woodblock-hi", "perc:timpani", "perc:cymbal"]);
+    const s = DATA.site;
+    const quiz = DATA.quiz || [];
+    let board = [], marked = new Set(), lineWon = false, fullWon = false;
+    let called = [], current = null, showAns = false;
+    function newBoard() {
+      const answers = Array.from(new Set(quiz.map((q) => q.answer)));
+      board = shuffle(answers).slice(0, 9); marked = new Set(); lineWon = false; fullWon = false;
+    }
+    newBoard();
+
+    app.innerHTML = `${topbar(teacher, teacher ? "#/t" : "#/", teacher ? "פאנל המורה" : "כל התחנות")}
+      <main class="wrap" data-unit="bingo">
+        <header class="unit-head"><h1>${esc(s.bingoLabel)}</h1><p class="who">${esc(teacher ? "מגרילים שאלה, מקריאים, והתלמידים מסמנים את התשובה בלוח." : s.bingoStudentText)}</p></header>
+        ${teacher ? `<section class="panel" id="caller"></section>` : ""}
+        <section class="panel">
+          <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>לוח התשובות</h2><button class="btn ghost" type="button" id="new-board">לוח חדש</button></div>
+          <p class="status" id="b-msg" style="margin-bottom:12px"></p>
+          <div class="bingo" id="board"></div>
+        </section>
+        ${teacher ? `<p><a class="btn ghost" href="${esc(s.printFile)}" target="_blank" rel="noopener">${esc(s.printLabel)}</a></p>` : ""}
+        <footer class="foot"><span>${esc(s.credit)}</span></footer>
+      </main>`;
+    bindLogout(app);
+
+    function lineCells() { const out = new Set(); LINES.forEach((l) => { if (l.every((i) => marked.has(i))) l.forEach((i) => out.add(i)); }); return out; }
+    function drawBoard() {
+      const lc = lineCells();
+      $("#board", app).innerHTML = board.map((a, i) => `<button type="button" data-i="${i}" class="${marked.has(i) ? "on" : ""} ${lc.has(i) ? "line" : ""}" aria-pressed="${marked.has(i)}">${esc(a)}</button>`).join("");
+      const m = $("#b-msg", app);
+      if (fullWon) { m.className = "status good"; m.textContent = "בינגו מלא! סימנתם את כל 9 המשבצות."; }
+      else if (lineWon) { m.className = "status good"; m.textContent = "בינגו! השלמתם שורה. ממשיכים ללוח מלא."; }
+      else { m.className = "status"; m.textContent = `סימנתם ${marked.size} מתוך 9`; }
+      $$("#board button", app).forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.i);
+        if (marked.has(i)) marked.delete(i);
+        else { marked.add(i); Sound.perc("woodblock-hi", { gain: 0.5 }); }
+        if (!fullWon && marked.size === 9) { fullWon = lineWon = true; celebrate(true); }
+        else if (!lineWon && lineCells().size) { lineWon = true; celebrate(false); }
+        drawBoard();
+      }));
+    }
+    function celebrate(full) {
+      const t = Sound.now() + 0.05;
+      [84, 88, 91, 96].forEach((n, k) => Sound.note("xylo", n, { when: t + k * 0.12, gain: 0.7 }));
+      if (full) { Sound.perc("timpani", { when: t + 0.5, gain: 0.9 }); Sound.perc("cymbal", { when: t + 0.5, gain: 0.6 }); }
+      if (typeof window.confetti === "function") {
+        const colors = Object.values(COLORS);
+        if (full) { [0, 350, 700].forEach((d) => later(() => window.confetti({ particleCount: 140, spread: 100, origin: { y: 0.6 }, colors }), d)); }
+        else window.confetti({ particleCount: 90, spread: 75, origin: { y: 0.65 }, colors });
+      }
+    }
+    function drawCaller() {
+      const box = $("#caller", app); if (!box) return;
+      const left = quiz.filter((q) => !called.includes(q.id));
+      box.innerHTML = `
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>שאלות להקראה</h2><span class="badge">הוקראו ${called.length} / ${quiz.length}</span></div>
+        <div class="sub" style="margin-bottom:12px;min-height:96px">
+          ${current ? `<p class="question" style="margin:0 0 10px">${esc(current.question)}</p>
+            <div class="row"><button class="btn ghost" type="button" id="reveal">${showAns ? "הסתרת התשובה" : "הצגת התשובה"}</button>${showAns ? `<span class="badge">${esc(current.answer)}</span>` : ""}</div>`
+          : `<p style="margin:0;color:var(--muted)">לחצו על "שאלה הבאה" כדי להתחיל.</p>`}
+        </div>
+        <div class="row stretch"><button class="btn" type="button" id="next" ${left.length ? "" : "disabled"}>${left.length ? "שאלה הבאה" : "כל השאלות הוקראו"}</button><button class="btn ghost" type="button" id="reset">איפוס</button></div>`;
+      $("#next", box).addEventListener("click", () => { if (!left.length) return; current = left[rand(left.length)]; called.push(current.id); showAns = false; drawCaller(); });
+      $("#reset", box).addEventListener("click", () => { called = []; current = null; showAns = false; newBoard(); drawCaller(); drawBoard(); });
+      const r = $("#reveal", box); if (r) r.addEventListener("click", () => { showAns = !showAns; drawCaller(); });
+    }
+    $("#new-board", app).addEventListener("click", () => { newBoard(); drawBoard(); });
+    drawCaller(); drawBoard();
+  }
+
+  /* ---------------- start ---------------- */
+  window.addEventListener("hashchange", route);
+  loadData().then(route).catch(() => {
+    $("#app").innerHTML = '<p class="loading">לא הצלחנו לטעון את התוכן. בדקו את החיבור לאינטרנט ורעננו את הדף.</p>';
+  });
+})();

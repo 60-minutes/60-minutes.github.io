@@ -1,0 +1,98 @@
+# הגדרות פאנל הניהול (Sveltia CMS)
+# כל שמירה בפאנל = שינוי בגיטהאב = GitHub Pages מעדכן את האתר אוטומטית תוך דקה-שתיים (חינם)
+backend:
+  name: github
+  repo: eldadlior-debug/Yom-Hakasha
+  branch: main
+
+locale: he
+
+media_folder: "uploads"
+public_folder: "uploads"
+
+collections:
+  - name: "pages"
+    label: "תוכן האתר"
+    files:
+      - name: "data"
+        label: "יום מוזיקלי - כל התוכן"
+        file: "content/data.json"
+        format: "json"
+        fields:
+          - name: "site"
+            label: "טקסטים כלליים"
+            widget: "object"
+            fields:
+              - { name: "title", label: "שם האתר (מה שאחרי ' - ' יוצג בשורה קטנה)", widget: "string" }
+              - { name: "tagline", label: "משפט פתיחה לתלמידים", widget: "text" }
+              - { name: "stripHint", label: "הסבר מתחת לפס הצבעוני", widget: "string" }
+              - { name: "studentsHeading", label: "כותרת רשימת התחנות", widget: "string" }
+              - { name: "bingoLabel", label: "שם הבינגו", widget: "string" }
+              - { name: "bingoStudentText", label: "הסבר הבינגו לתלמידים", widget: "text" }
+              - { name: "teacherLink", label: "טקסט הקישור לכניסת מורים", widget: "string" }
+              - { name: "teacherGateTitle", label: "כותרת פאנל המורה", widget: "string" }
+              - { name: "teacherGateText", label: "טקסט במסך קוד המורה", widget: "text" }
+              - { name: "teacherCode", label: "קוד מורה (מספרים או אותיות)", widget: "string" }
+              - { name: "teacherIntro", label: "פתיח בפאנל המורה", widget: "text" }
+              - { name: "printLabel", label: "טקסט הכפתור של קובץ ההדפסה", widget: "string" }
+              - { name: "printFile", label: "קובץ ההדפסה (PDF)", widget: "file" }
+              - { name: "credit", label: "שורת הקרדיט בתחתית", widget: "text" }
+
+          - name: "units"
+            label: "התחנות (יחידות הלימוד)"
+            label_singular: "תחנה"
+            widget: "list"
+            allow_add: false
+            allow_remove: false
+            summary: "{{order}}. {{title}}"
+            fields:
+              - { name: "id", label: "מזהה (לא לשנות)", widget: "hidden" }
+              - { name: "gameType", label: "סוג המשחק (לא לשנות)", widget: "hidden" }
+              - { name: "order", label: "מספר התחנה", widget: "number", value_type: "int" }
+              - { name: "studentTitle", label: "שם התחנה לתלמידים", widget: "string" }
+              - { name: "title", label: "שם היצירה", widget: "string" }
+              - { name: "composer", label: "מלחין / מקור", widget: "string" }
+              - { name: "years", label: "שנים", widget: "string", required: false }
+              - { name: "shortTag", label: "תגית קצרה", widget: "string", required: false }
+              - { name: "image", label: "תמונה לפאנל המורה (לא חובה)", widget: "image", required: false }
+              - { name: "liveAudio", label: "הקלטה של היצירה להאזנה בכיתה (MP3, לא חובה)", widget: "file", required: false }
+              - { name: "aboutComposer", label: "על המלחין / המסורת", widget: "text" }
+              - { name: "aboutPiece", label: "על היצירה", widget: "text" }
+              - { name: "musicalFeatures", label: "מאפיינים מוזיקליים (כותרת: הסבר)", label_singular: "מאפיין", widget: "list", field: { name: "text", label: "מאפיין", widget: "text" } }
+              - { name: "activities", label: "פעילויות לכיתה (כותרת: הסבר)", label_singular: "פעילות", widget: "list", field: { name: "text", label: "פעילות", widget: "text" } }
+
+          - name: "quiz"
+            label: "שאלות הבינגו"
+            label_singular: "שאלה"
+            widget: "list"
+            summary: "{{question}}"
+            fields:
+              - { name: "id", label: "מזהה קצר (למשל b21)", widget: "string" }
+              - { name: "question", label: "שאלה", widget: "text" }
+              - { name: "answer", label: "תשובה קצרה (מופיעה בלוח)", widget: "string" }
+
+          - name: "takeFivePhrases"
+            label: "Take Five: משפטים למשקלים (הברות מופרדות בקו |)"
+            widget: "object"
+            fields:
+              - { name: "five", label: "משקל 5/4 (5 הברות)", label_singular: "משפט", widget: "list", fields: [ { name: "words", label: "הברות", widget: "string" } ] }
+              - { name: "four", label: "משקל 4/4 (4 הברות)", label_singular: "משפט", widget: "list", fields: [ { name: "words", label: "הברות", widget: "string" } ] }
+              - { name: "three", label: "משקל 3/4 (3 הברות)", label_singular: "משפט", widget: "list", fields: [ { name: "words", label: "הברות", widget: "string" } ] }
+
+          - name: "sounds"
+            label: "החלפת צלילים בהקלטות שלך (ריק = ההקלטה המקורית)"
+            widget: "object"
+            collapsed: true
+            fields:
+              - { name: "surdo", label: "סורדו / תוף בס - מכה חזקה", widget: "file", required: false }
+              - { name: "surdo-soft", label: "סורדו / תוף בס - מכה רכה", widget: "file", required: false }
+              - { name: "shaker", label: "רעשן (גאנזה)", widget: "file", required: false }
+              - { name: "cowbell", label: "פעמון אגוגו (הגובה משתנה אוטומטית)", widget: "file", required: false }
+              - { name: "claves", label: "קלאבס / מחיאה", widget: "file", required: false }
+              - { name: "woodblock-hi", label: "תיבת עץ גבוהה", widget: "file", required: false }
+              - { name: "woodblock-lo", label: "תיבת עץ נמוכה", widget: "file", required: false }
+              - { name: "tumba", label: "תוף נמוך (קונגו)", widget: "file", required: false }
+              - { name: "conga", label: "קונגה", widget: "file", required: false }
+              - { name: "ride", label: "מצילת רייד (Take Five)", widget: "file", required: false }
+              - { name: "snare-tap", label: "תוף סנר (מכה קלה)", widget: "file", required: false }
+              - { name: "timpani", label: "טימפני (סיום בטהובן ובינגו)", widget: "file", required: false }
