@@ -138,21 +138,38 @@
     }
     function setOverrides(o) { overrides = {}; for (const k in o || {}) if (o[k]) overrides[k] = o[k]; }
 
-    // Unlock on every kind of tap. iPhone/iPad accept only touchend/click, and may suspend audio again
-    // after a phone call, so the listeners stay on. "playback" lets sound play even when the silent switch is on.
-    let silentPlayed = false;
-    function unlock() {
-      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    // Unlock on every kind of tap. iPhone/iPad count only touchend/click (not touchstart) as a real tap,
+    // and may suspend audio again after a call, so the listeners stay on and retry until audio really runs.
+    // A looping silent <audio> keeps the phone in "media playback" mode, so sound plays even with the silent switch on.
+    let silent = null, sessionSet = false;
+    function keepSilentPlaying() {
+      try {
+        if (!silent) {
+          silent = new Audio("sounds/silence.mp3");
+          silent.loop = true; silent.preload = "auto";
+          silent.setAttribute("playsinline", ""); silent.setAttribute("webkit-playsinline", "");
+        }
+        if (silent.paused) { const p = silent.play(); if (p && p.catch) p.catch(() => {}); }
+      } catch (e) {}
+    }
+    function unlock(ev) {
+      if (!sessionSet) {
+        sessionSet = true;
+        try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {}
+      }
+      const real = !ev || ev.type !== "touchstart";
+      if (real) keepSilentPlaying();
       const c = ensure();
       if (!c) return;
+      if (c.state !== "running") { try { c.resume(); } catch (e) {} }
       try { const b = c.createBuffer(1, 1, 22050); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
-      if (!silentPlayed) {
-        silentPlayed = true;
-        try { const a = new Audio("sounds/silence.mp3"); a.setAttribute("playsinline", ""); a.volume = 0.01; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-      }
     }
-    ["touchstart", "touchend", "pointerdown", "mousedown", "click", "keydown"].forEach((ev) =>
+    ["touchstart", "touchend", "pointerdown", "pointerup", "mousedown", "click", "keydown"].forEach((ev) =>
       document.addEventListener(ev, unlock, { capture: true, passive: true }));
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { if (silent) silent.pause(); }
+      else if (ctx && ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
+    });
 
     return { context, now, perc, note, playUrl, preload, stopAll, setOverrides };
   })();
