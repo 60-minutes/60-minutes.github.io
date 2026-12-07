@@ -13,7 +13,8 @@
     "teacherIntro": "לכל תחנה יש רקע על היצירה, מאפיינים מוזיקליים, פעילויות לכיתה והמשחק שהתלמידים משחקים. המשחקים עובדים גם על מסך כיתה.",
     "printLabel": "קובץ הדפסה: שאלות ולוחות בינגו (PDF)",
     "printFile": "files/bingo-print.pdf",
-    "credit": "כל הצלילים באתר הם הקלטות של נגנים אמיתיים: VSCO 2 Community Edition ו-Versilian Community Sample Library (רישיון CC0)."
+    "credit": "כל הצלילים באתר הם הקלטות של נגנים אמיתיים: VSCO 2 Community Edition ו-Versilian Community Sample Library (רישיון CC0).",
+    "listenTitle": "האזינו לתזמורת אמיתית"
   },
   "takeFivePhrases": {
     "five": [
@@ -94,7 +95,7 @@
       ],
       "studentTitle": "מכונת הרגשות של בטהובן",
       "shortName": "בטהובן",
-      "liveAudio": "",
+      "liveAudio": "uploads/beethoven-5-excerpt.mp3",
       "image": ""
     },
     {

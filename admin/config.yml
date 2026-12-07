@@ -33,6 +33,7 @@ collections:
               - { name: "teacherGateTitle", label: "כותרת פאנל המורה", widget: "string" }
               - { name: "teacherGateText", label: "טקסט במסך קוד המורה", widget: "text" }
               - { name: "teacherCode", label: "קוד מורה (מספרים או אותיות)", widget: "string" }
+              - { name: "listenTitle", label: "כותרת הנגן של ההקלטה בעמוד התחנה", widget: "string", required: false }
               - { name: "teacherIntro", label: "פתיח בפאנל המורה", widget: "text" }
               - { name: "printLabel", label: "טקסט הכפתור של קובץ ההדפסה", widget: "string" }
               - { name: "printFile", label: "קובץ ההדפסה (PDF)", widget: "file" }

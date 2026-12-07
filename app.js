@@ -359,7 +359,6 @@
     const info = teacher ? `
       <section class="info">
         ${u.image ? `<img class="unit-img" src="${esc(u.image)}" alt="">` : ""}
-        ${u.liveAudio ? `<div class="panel audio-row"><h3>האזנה ליצירה</h3><audio controls preload="none" src="${esc(u.liveAudio)}"></audio></div>` : ""}
         <h2>על ${/עממי/.test(u.composer) ? "המסורת" : "המלחין"}</h2><p>${esc(u.aboutComposer)}</p>
         <h2>על היצירה</h2><p>${esc(u.aboutPiece)}</p>
         <h2>מאפיינים מוזיקליים</h2><ul>${(u.musicalFeatures || []).map(featureItem).join("")}</ul>
@@ -372,6 +371,7 @@
           <h1>${esc(teacher ? u.title : u.studentTitle || u.title)}</h1>
           <p class="who">${teacher ? "" : esc(u.title) + " - "}<bdi>${esc(u.composer)}</bdi>${/\d/.test(u.years || "") ? ` (<bdi>${esc(u.years)}</bdi>)` : ""}</p>
         </header>
+        ${u.liveAudio ? `<section class="panel audio-row"><h2>${esc(DATA.site.listenTitle || "האזנה ליצירה")}</h2><audio controls preload="none" src="${esc(u.liveAudio)}" style="width:100%"></audio></section>` : ""}
         ${info}
         <div id="game"></div>
         <footer class="foot"><span>${esc(DATA.site.credit)}</span>${teacher ? "" : `<a href="#/">כל התחנות</a>`}</footer>
