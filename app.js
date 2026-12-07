@@ -253,7 +253,7 @@
 
   /* ---------------- home (students) ---------------- */
   const SIGNATURE = {
-    beethoven(t) { [67, 67, 67, 63].forEach((n, i) => Sound.note("vln-spic", n, { when: t + i * 0.13, gain: 0.9 })); Sound.note("vc-spic", 51, { when: t + 0.39, gain: 0.7 }); },
+    beethoven(t) { Sound.perc("b5-motif1-long", { when: t, gain: 1, dur: 2.2, release: 0.5 }); },
     samba(t) { Sound.perc("surdo", { when: t, gain: 1 }); Sound.perc("cowbell", { when: t + 0.12, rate: 1.12, gain: 0.6 }); Sound.perc("cowbell", { when: t + 0.24, rate: 0.84, gain: 0.6 }); },
     bumblebee(t) { [81, 80, 79, 78, 77, 76].forEach((n, i) => Sound.note("solo-vln", n, { when: t + i * 0.075, gain: 0.7, dur: 0.09 })); },
     takefive(t) { [63, 66, 70].forEach((n) => Sound.note("piano", n, { when: t, gain: 0.55, dur: 0.9, release: 0.4 })); Sound.note("piano", 39, { when: t, gain: 0.6, dur: 0.9, release: 0.4 }); Sound.perc("ride", { when: t, gain: 0.35 }); },
@@ -296,11 +296,11 @@
         <footer class="foot"><span>${esc(s.credit)}</span><a href="#/t">${esc(s.teacherLink)}</a></footer>
       </main>`;
     bindLogout(app);
-    Sound.preload(["vln-spic", "vc-spic", "solo-vln", "vib", "perc:surdo", "perc:cowbell", "perc:ride"]);
+    Sound.preload(["perc:b5-motif1-long", "vc-spic", "solo-vln", "vib", "perc:surdo", "perc:cowbell", "perc:ride"]);
     $$(".strip button", app).forEach((b) => {
       b.addEventListener("pointerdown", () => {
         const g = b.dataset.g;
-        Sound.preload(g === "takefive" ? ["piano"] : g === "pentatonic" ? ["vib"] : g === "bumblebee" ? ["solo-vln"] : g === "beethoven" ? ["vc-spic"] : []);
+        Sound.preload(g === "takefive" ? ["piano"] : g === "pentatonic" ? ["vib"] : g === "bumblebee" ? ["solo-vln"] : g === "beethoven" ? ["perc:b5-motif1-long"] : []);
         if (SIGNATURE[g]) SIGNATURE[g](Sound.now() + 0.02);
         b.classList.add("hit");
         setTimeout(() => b.classList.remove("hit"), 140);
@@ -388,7 +388,7 @@
 
   /* ---------- 1. Beethoven: emotion machine + motif counting ---------- */
   GAMES.beethoven = function (root) {
-    Sound.preload(["vln-spic", "vln-pizz", "vln-sus", "vc-spic", "perc:timpani"]);
+    Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:b5-suspicion", "perc:b5-fight", "perc:b5-love", "perc:b5-run"]);
     root.innerHTML = `
       <section class="panel">
         <h2>שיחה ללא מילים</h2>
@@ -417,48 +417,29 @@
     const dots = $$("#motif i", root);
     function light(t, idx) { atTime(t, () => { dots.forEach((d) => d.classList.remove("now")); if (idx >= 0) dots[idx].classList.add("now"); }); }
 
-    const MOODS = {
-      suspicion: { inst: "vln-pizz", notes: [67, 67, 67, 63], step: 0.34, gain: 0.4 },
-      fight: { inst: "vln-spic", notes: [67, 67, 67, 63], step: 0.15, gain: 1, cello: true },
-      love: { inst: "vln-sus", notes: [76, 76, 76, 72], step: 0.5, gain: 0.5, dur: 0.46 },
-      laugh: { inst: "vln-pizz", notes: [79, 79, 79, 76, 81, 81, 81, 77], step: 0.11, gain: 0.8 }
-    };
-    function motif(m, t0) {
-      const c = MOODS[m];
-      c.notes.forEach((n, i) => {
-        const t = t0 + i * c.step;
-        const last = i === c.notes.length - 1;
-        Sound.note(c.inst, n, { when: t, gain: c.gain, dur: c.dur ? (last ? 1.3 : c.dur) : undefined, release: last ? 0.4 : 0.08 });
-        if (c.cello) Sound.note("vc-spic", n - 12, { when: t, gain: 0.8 });
-        if (c.cello && last) Sound.note("vln-sus", n, { when: t, gain: 0.55, dur: 1.1, release: 0.4 });
-        light(t, i % 4);
-      });
-      light(t0 + c.notes.length * c.step + (c.dur ? 1.2 : 0.4), -1);
+    // every sound here is cut from the orchestra recording (Barenboim), first minute of the first movement
+    const HITS = [0.04, 0.25, 0.45, 0.66]; // the four notes inside a motif clip, in seconds
+    function clip(key, t, o = {}) {
+      const rate = o.rate || 1;
+      Sound.perc(key, { when: t, gain: o.gain == null ? 1 : o.gain, rate });
+      if (o.dots) { HITS.forEach((h, i) => light(t + h / rate, i)); light(t + (o.len || 1.4) / rate, -1); }
     }
+    const MOODS = {
+      suspicion: (t) => clip("b5-suspicion", t, { gain: 0.55 }),
+      fight: (t) => clip("b5-fight", t, { gain: 1 }),
+      love: (t) => clip("b5-love", t, { gain: 0.75 }),
+      laugh: (t) => { clip("b5-motif1", t, { rate: 1.5, gain: 0.9, dots: true, len: 0.9 }); clip("b5-motif2", t + 0.62, { rate: 1.68, gain: 0.9, dots: true, len: 0.9 }); clip("b5-motif1", t + 1.2, { rate: 2, gain: 0.85, dots: true, len: 1.2 }); }
+    };
     $$("#moods .choice", root).forEach((b) => b.addEventListener("click", () => {
       $$("#moods .choice", root).forEach((x) => x.classList.toggle("on", x === b));
-      motif(b.dataset.mood, Sound.now() + 0.05);
+      Sound.stopAll();
+      MOODS[b.dataset.mood](Sound.now() + 0.05);
     }));
 
     $("#run", root).addEventListener("click", () => {
-      let t = Sound.now() + 0.05;
-      const reps = [[67, 63], [65, 62], [68, 67], [70, 68], [72, 70], [74, 72]];
-      reps.forEach(([a, b], r) => {
-        const step = 0.2 - r * 0.018;
-        const g = 0.22 + r * 0.15;
-        [a, a, a, b].forEach((n, i) => {
-          Sound.note("vln-spic", n, { when: t + i * step, gain: Math.min(1, g) });
-          if (r >= 2) Sound.note("vc-spic", n - 12, { when: t + i * step, gain: Math.min(1, g * 0.8) });
-          light(t + i * step, i);
-        });
-        t += step * 4 + 0.04;
-      });
-      [72, 75, 79].forEach((n) => Sound.note("vln-sus", n, { when: t, gain: 0.7, dur: 1.3, release: 0.4 }));
-      [72, 79].forEach((n) => Sound.note("vln-spic", n, { when: t, gain: 1 }));
-      Sound.note("vc-spic", 48, { when: t, gain: 1 });
-      Sound.note("vc-spic", 36, { when: t, gain: 1 });
-      Sound.perc("timpani", { when: t, gain: 0.9 });
-      light(t + 1.6, -1);
+      $$("#moods .choice", root).forEach((x) => x.classList.remove("on"));
+      Sound.stopAll();
+      clip("b5-run", Sound.now() + 0.05, { gain: 1 });
     });
 
     let target = 0, busy = false;
@@ -471,11 +452,10 @@
       guessBtns.forEach((b) => { b.disabled = true; b.classList.remove("on"); });
       msg.className = "status"; msg.textContent = "מקשיבים... ספרו בשקט.";
       let t = Sound.now() + 0.1;
-      const shapes = [[67, 63], [65, 62], [67, 63], [68, 65], [63, 60]];
+      Sound.stopAll();
       for (let r = 0; r < target; r++) {
-        const [a, b] = shapes[r % shapes.length];
-        [a, a, a, b].forEach((n, i) => { Sound.note("vln-spic", n, { when: t + i * 0.16, gain: 0.85 }); light(t + i * 0.16, i); });
-        t += 0.64 + 0.35 + Math.random() * 0.4;
+        clip(rand(2) ? "b5-motif1" : "b5-motif2", t, { gain: 0.95, dots: true, len: 1.2 });
+        t += 1.45 + Math.random() * 0.6;
       }
       light(t, -1);
       atTime(t, () => { busy = false; guessBtns.forEach((b) => (b.disabled = false)); msg.textContent = "כמה פעמים שמעתם את המוטיב?"; });
@@ -483,7 +463,7 @@
     guessBtns.forEach((b) => b.addEventListener("click", () => {
       const n = Number(b.dataset.n);
       guessBtns.forEach((x) => x.classList.toggle("on", x === b));
-      if (n === target) { msg.className = "status good"; msg.textContent = `נכון! המוטיב הופיע ${target} פעמים.`; Sound.note("xylo", 84, { gain: 0.5 }); Sound.note("xylo", 91, { when: Sound.now() + 0.12, gain: 0.5 }); }
+      if (n === target) { msg.className = "status good"; msg.textContent = `נכון! המוטיב הופיע ${target} פעמים.`; }
       else { msg.className = "status bad"; msg.textContent = `כמעט. הפעם המוטיב הופיע ${target} פעמים. נסו עוד סיבוב.`; }
       guessBtns.forEach((x) => (x.disabled = true));
     }));

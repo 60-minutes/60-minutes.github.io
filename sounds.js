@@ -87,6 +87,14 @@ window.SAMPLES = {
   "81": "sounds/piano-81.mp3"
  },
  "perc": {
+  "b5-motif1": "sounds/b5-motif1.mp3",
+  "b5-motif1-long": "sounds/b5-motif1-long.mp3",
+  "b5-motif2": "sounds/b5-motif2.mp3",
+  "b5-motif2-long": "sounds/b5-motif2-long.mp3",
+  "b5-suspicion": "sounds/b5-suspicion.mp3",
+  "b5-fight": "sounds/b5-fight.mp3",
+  "b5-love": "sounds/b5-love.mp3",
+  "b5-run": "sounds/b5-run.mp3",
   "surdo": "sounds/surdo.mp3",
   "surdo-soft": "sounds/surdo-soft.mp3",
   "tumba": "sounds/tumba.mp3",
