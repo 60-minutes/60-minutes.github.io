@@ -1274,7 +1274,7 @@
 
   /* ---------- 5. Pentatonic xylophone ---------- */
   GAMES.pentatonic = function (root) {
-    Sound.preload(["vib", "marimba", "perc:woodblock-hi", "perc:woodblock-lo", "perc:claves", "perc:tumba", "perc:conga", "perc:shaker"]);
+    Sound.preload(["vib", "marimba", "perc:gong", "perc:finger-cymbal", "perc:cymbal-choke", "perc:woodblock-hi", "perc:woodblock-lo", "perc:claves", "perc:tumba", "perc:conga", "perc:shaker"]);
     const NOTES = [{ n: "דו", m: 72 }, { n: "רה", m: 74 }, { n: "מי", m: 76 }, { n: "סול", m: 79 }, { n: "לה", m: 81 }];
     root.innerHTML = `
       <section class="panel">
@@ -1383,9 +1383,15 @@
     const loop = makeLoop((i, t) => {
       const s = i % 8;
       if (culture === "china") {
-        if (s % 2 === 0) Sound.perc("woodblock-hi", { when: t, gain: s === 0 ? 0.55 : 0.35 });
-        if (s === 0) Sound.perc("woodblock-lo", { when: t, gain: 0.5 });
-        if (s === 6) Sound.perc("claves", { when: t, gain: 0.35 });
+        // a Chinese gong-and-drum (luogu) feel: temple blocks keep a steady pulse, a small finger cymbal
+        // rings on the off-beats, a choked cymbal answers every second bar, and a soft gong opens every 4 bars
+        const c = i % 32;
+        if (s === 0 || s === 4) Sound.perc("woodblock-hi", { when: t, gain: s === 0 ? 0.55 : 0.4 });
+        if (s === 2 || s === 6) Sound.perc("woodblock-lo", { when: t, gain: 0.42 });
+        if (s === 7) Sound.perc("woodblock-hi", { when: t, gain: 0.25 });
+        if (s === 2 || s === 6) Sound.perc("finger-cymbal", { when: t, gain: 0.22 });
+        if (c % 16 === 12) Sound.perc("cymbal-choke", { when: t, gain: 0.32 });
+        if (c === 0) Sound.perc("gong", { when: t, gain: 0.55 });
       } else if (culture === "congo") {
         if (s === 0 || s === 3 || s === 6) Sound.perc("tumba", { when: t, gain: 0.8 });
         if (s === 2 || s === 5) Sound.perc("conga", { when: t, gain: 0.55 });

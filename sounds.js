@@ -129,6 +129,9 @@ window.SAMPLES = {
   "snare-tap": "sounds/snare-tap.mp3",
   "triangle": "sounds/triangle.mp3",
   "cymbal": "sounds/cymbal.mp3",
-  "timpani": "sounds/timpani.mp3"
+  "timpani": "sounds/timpani.mp3",
+  "gong": "sounds/gong.mp3",
+  "finger-cymbal": "sounds/finger-cymbal.mp3",
+  "cymbal-choke": "sounds/cymbal-choke.mp3"
  }
 };
