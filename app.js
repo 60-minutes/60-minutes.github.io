@@ -946,18 +946,10 @@
     root.innerHTML = `
       <section class="panel">
         <h2>משקלים במילים</h2>
-        <p class="lead">בחרו מוזיקה ומשקל ולחצו "הפעילו". קודם סופרים יחד תיבה אחת, ואז המוזיקה נכנסת. מחאו כף על הפעימות המודגשות. אפשר גם לכתוב מילים משלכם.</p>
+        <p class="lead">בחרו מנגינה ב-5/4 ולחצו "הפעילו". קודם סופרים יחד תיבה אחת, ואז המוזיקה נכנסת. מחאו כף על הפעימות המודגשות. אפשר גם לכתוב מילים משלכם.</p>
         <div class="chips" id="modes" style="margin-bottom:14px">
           <button class="chip on" type="button" data-m="takefive">Take Five - המנגינה המפורסמת</button>
-          <button class="chip" type="button" data-m="tension">מנגינת מתח</button>
-          <button class="chip" type="button" data-m="pop">קצב שיר רגיל</button>
-          <label class="chip" style="display:inline-flex;align-items:center;cursor:pointer">שיר מהמחשב<input type="file" id="file" accept="audio/*" class="sr-only"></label>
-        </div>
-        <audio id="own" controls hidden style="width:100%;margin-bottom:14px"></audio>
-        <div class="row stretch" id="meters" style="margin-bottom:14px">
-          <button class="btn on" type="button" data-n="5">5/4</button>
-          <button class="btn ghost" type="button" data-n="4">4/4</button>
-          <button class="btn ghost" type="button" data-n="3">3/4</button>
+          <button class="chip" type="button" data-m="tension">משימה בלתי אפשרית - מנגינת מתח</button>
         </div>
         <label class="slider sub" style="margin-bottom:14px"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
           <input type="range" id="bpm" min="70" max="200" value="150">
@@ -1012,24 +1004,10 @@
     }
     renderBeats();
 
-    $$("#meters .btn", root).forEach((b) => b.addEventListener("click", () => {
-      meter = Number(b.dataset.n);
-      $$("#meters .btn", root).forEach((x) => { x.classList.toggle("on", x === b); x.classList.toggle("ghost", x !== b); });
-      renderBeats();
+    $$("#modes [data-m]", root).forEach((c) => c.addEventListener("click", () => {
+      mode = c.dataset.m;
+      $$("#modes [data-m]", root).forEach((x) => { x.classList.toggle("on", x === c); x.setAttribute("aria-pressed", String(x === c)); });
     }));
-    const own = $("#own", root);
-    $$("#modes .chip[data-m]", root).forEach((c) => c.addEventListener("click", () => {
-      mode = c.dataset.m; own.pause(); own.hidden = true;
-      $$("#modes .chip", root).forEach((x) => x.classList.toggle("on", x === c));
-      const m = mode === "pop" ? 4 : 5;
-      if (meter !== m) $(`#meters [data-n="${m}"]`, root).click();
-    }));
-    $("#file", root).addEventListener("change", (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      own.src = URL.createObjectURL(f); own.hidden = false; mode = "custom";
-      $$("#modes .chip", root).forEach((x) => x.classList.toggle("on", x.contains(e.target)));
-      toast("השיר נטען. לחצו \"הפעילו\": סופרים תיבה אחת והשיר מתחיל.");
-    });
 
     const piano = (notes, t, g, d) => notes.forEach((n) => Sound.note("piano", n, { when: t, gain: g, dur: d, release: 0.25 }));
     const CHORDS = { C: [60, 64, 67], G: [59, 62, 67], Am: [60, 64, 69], F: [60, 65, 69] };
@@ -1140,7 +1118,7 @@
         Sound.perc("count-" + n, { when: t, gain: 1 });
         Sound.perc("claves", { when: t, gain: j === 0 ? 0.7 : 0.45 });
         atTime(t, () => { countBox.hidden = false; countBox.textContent = n; countBox.classList.remove("pop"); void countBox.offsetWidth; countBox.classList.add("pop"); });
-        if (j === meter - 1) atTime(t + bd * 0.9, () => { countBox.hidden = true; if (mode === "custom") own.play().catch(() => {}); });
+        if (j === meter - 1) atTime(t + bd * 0.9, () => { countBox.hidden = true; });
         return bd;
       }
       const i = j - meter;
@@ -1148,7 +1126,6 @@
       const acc = ACC[meter].includes(beat);
       beatsLog.push({ t, acc }); if (beatsLog.length > 12) beatsLog.shift();
       atTime(t, () => $$("#beats .beat", root).forEach((b, k) => b.classList.toggle("now", k === beat)));
-      if (mode === "custom") return bd;
       if (mode === "takefive" && meter === 5) {
         // the left hand of the score plays the 3+2 vamp
         Sound.perc("ride", { when: t, gain: acc ? 0.26 : 0.18 });
@@ -1183,7 +1160,7 @@
     });
     const tg = $("#toggle", root);
     tg.addEventListener("click", () => {
-      if (loop.running) { loop.stop(); countBox.hidden = true; if (mode === "custom") own.pause(); $$("#beats .beat", root).forEach((b) => b.classList.remove("now")); tg.innerHTML = `${ICON.play}<span>הפעילו</span>`; }
+      if (loop.running) { loop.stop(); countBox.hidden = true; $$("#beats .beat", root).forEach((b) => b.classList.remove("now")); tg.innerHTML = `${ICON.play}<span>הפעילו</span>`; }
       else { loop.start(); tg.innerHTML = `${ICON.stop}<span>עצרו</span>`; }
     });
     $("#tap", root).addEventListener("pointerdown", () => {
@@ -1288,7 +1265,7 @@
     window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
 
     return () => {
-      cancelAnimationFrame(raf); own.pause();
+      cancelAnimationFrame(raf);
       window.removeEventListener("resize", size); window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
     };
   };
