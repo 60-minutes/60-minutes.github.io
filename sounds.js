@@ -116,7 +116,6 @@ window.SAMPLES = {
   "surdo-soft": "sounds/surdo-soft.mp3",
   "surdo-orig-2": "sounds/surdo-orig-2.wav?v=2",
   "surdo-orig-1": "sounds/surdo-orig-1.wav?v=2",
-  "bumblebee-loop": "sounds/bumblebee-loop.wav",
   "tumba": "sounds/tumba.mp3",
   "conga": "sounds/conga.mp3",
   "quinto": "sounds/quinto.mp3",

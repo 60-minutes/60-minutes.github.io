@@ -836,12 +836,12 @@
 
   /* ---------- 3. Flight of the bumblebee ---------- */
   GAMES.bumblebee = function (root) {
-    // the music: Lior's recording of a marimba duo playing the piece, looped. The tempo slider speeds it up
-    // or slows it down without changing the pitch, and the distance slider changes the volume.
-    const bee = new Audio(Sound.url("bumblebee-loop"));
-    bee.loop = true; bee.preload = "auto"; bee.setAttribute("playsinline", "");
-    bee.preservesPitch = bee.webkitPreservesPitch = bee.mozPreservesPitch = true;
-    let beeGain = null;
+    // the music: Lior's recording of a marimba duo playing the piece, looped. It is stored at six speeds,
+    // each made in advance with a quality time-stretch, so the tempo slider changes the speed without
+    // changing the pitch (only a tiny fine-tune between two stored speeds). The distance slider sets the volume.
+    const BEE_RATES = [0.5, 0.65, 0.8, 1, 1.2, 1.4], BEE_SAMPLES = 609847, BEE_SR = 44100;
+    const beeBufs = new Map(), beeLoading = new Map();
+    let beeGain = null, beeSrc = null, beeR = 0, phase = 0, t0 = 0, speed = 0;
     const playing = { running: false };
     root.innerHTML = `
       <section class="panel">
@@ -890,22 +890,67 @@
     // 150 on the slider = the recording's own speed; Largo is half speed, the top is one and a half
     const rate = () => { const v = Number(tempo.value); return v <= 150 ? 0.5 + (v - 60) / 90 * 0.5 : 1 + (v - 150) / 70 * 0.5; };
     const vol = () => 0.06 + (Number(dist.value) / 100) * 0.94;
+    const nearest = (r) => BEE_RATES.reduce((a, x) => (Math.abs(x - r) < Math.abs(a - r) ? x : a));
+    function loadRate(c, r) {
+      if (beeBufs.has(r)) return Promise.resolve(beeBufs.get(r));
+      if (!beeLoading.has(r)) {
+        const url = `sounds/bee/bee-${String(Math.round(r * 100)).padStart(3, "0")}.mp3`;
+        beeLoading.set(r, fetch(url).then((x) => x.arrayBuffer()).then((ab) => new Promise((ok, no) => c.decodeAudioData(ab, ok, no))).then((buf) => {
+          // skip the decoder's silent padding, then loop exactly one period of the music
+          const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 1e-4) k++;
+          const start = k / buf.sampleRate, len = BEE_SAMPLES / r / BEE_SR;
+          const item = { buf, start, len: Math.min(len, buf.duration - start) };
+          beeBufs.set(r, item); return item;
+        }).catch(() => null));
+      }
+      return beeLoading.get(r);
+    }
+    function nowPhase(c) { return (phase + (c.currentTime - t0) * speed) % 1; }
+    function startAt(c, r, item, fine, ph, fade) {
+      const src = c.createBufferSource(), g = c.createGain();
+      src.buffer = item.buf; src.loop = true; src.loopStart = item.start; src.loopEnd = item.start + item.len;
+      src.playbackRate.value = fine;
+      src.connect(g); g.connect(beeGain);
+      const t = c.currentTime + 0.02;
+      g.gain.setValueAtTime(fade ? 0.0001 : 1, t); if (fade) g.gain.linearRampToValueAtTime(1, t + 0.08);
+      src.start(t, item.start + ph * item.len);
+      if (beeSrc) { const old = beeSrc; old.g.gain.setValueAtTime(1, t); old.g.gain.linearRampToValueAtTime(0.0001, t + 0.08); old.src.stop(t + 0.1); }
+      beeSrc = { src, g }; beeR = r;
+      phase = ph; t0 = t; speed = fine / item.len; // loops per second
+    }
+    let applyTimer = 0;
     function apply() {
-      try { bee.playbackRate = rate(); } catch (e) {}
-      if (beeGain) beeGain.gain.setTargetAtTime(vol(), beeGain.context.currentTime, 0.05);
-      else bee.volume = vol();
+      const c = Sound.context(); if (!c || !beeGain) return;
+      beeGain.gain.setTargetAtTime(vol(), c.currentTime, 0.05);
+      if (!playing.running) return;
+      const want = rate(), r = nearest(want);
+      if (r === beeR && beeSrc) {
+        // same stored speed: fine-tune it (tiny change) and keep the phase count right
+        phase = nowPhase(c); t0 = c.currentTime; const fine = want / r;
+        beeSrc.src.playbackRate.setValueAtTime(fine, c.currentTime); speed = fine / beeBufs.get(r).len;
+        return;
+      }
+      clearTimeout(applyTimer);
+      applyTimer = setTimeout(() => loadRate(c, r).then((item) => {
+        if (!item || !playing.running || nearest(rate()) !== r) return;
+        startAt(c, r, item, rate() / r, beeSrc ? nowPhase(c) : 0, !!beeSrc);
+        speed = (rate() / r) / item.len;
+      }), 60);
     }
     tempo.addEventListener("input", apply); dist.addEventListener("input", apply);
     const loop = {
       get running() { return playing.running; },
       start() {
-        const c = Sound.context();
-        if (c && !beeGain) {
-          try { const src = c.createMediaElementSource(bee); beeGain = c.createGain(); src.connect(beeGain); beeGain.connect(Sound.bus()); } catch (e) { beeGain = null; }
-        }
-        apply(); bee.play().catch(() => {}); playing.running = true;
+        const c = Sound.context(); if (!c) return;
+        if (!beeGain) { beeGain = c.createGain(); beeGain.connect(Sound.bus()); }
+        playing.running = true; beeR = 0; phase = 0; apply();
+        BEE_RATES.forEach((r) => later(() => loadRate(c, r), 400)); // the other speeds, quietly in the background
       },
-      stop() { bee.pause(); playing.running = false; }
+      stop() {
+        playing.running = false; clearTimeout(applyTimer);
+        if (beeSrc) { try { beeSrc.src.stop(); } catch (e) {} beeSrc = null; }
+        beeR = 0;
+      }
     };
 
     // vector bee on canvas
@@ -943,7 +988,7 @@
       if (loop.running) { loop.stop(); btn.innerHTML = `${ICON.play}<span>שחררו את הדבורה</span>`; }
       else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הדבורה</span>`; }
     });
-    return () => { cancelAnimationFrame(raf); clearInterval(ramp); bee.pause(); bee.removeAttribute("src"); window.removeEventListener("resize", size); };
+    return () => { cancelAnimationFrame(raf); clearInterval(ramp); loop.stop(); window.removeEventListener("resize", size); };
   };
 
   /* ---------- 4. Take Five: meter machine + 3+2 dodge ---------- */
