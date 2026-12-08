@@ -105,6 +105,8 @@ window.SAMPLES = {
   "b5-run": "sounds/b5-run.mp3",
   "surdo": "sounds/surdo.mp3",
   "surdo-soft": "sounds/surdo-soft.mp3",
+  "surdo-orig-2": "sounds/surdo-orig-2.mp3",
+  "surdo-orig-1": "sounds/surdo-orig-1.mp3",
   "tumba": "sounds/tumba.mp3",
   "conga": "sounds/conga.mp3",
   "quinto": "sounds/quinto.mp3",

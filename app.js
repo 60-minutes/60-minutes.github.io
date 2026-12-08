@@ -666,7 +666,7 @@
     if (!put.ok) throw new Error("put");
   }
   GAMES.samba = function (root, u, teacher) {
-    Sound.preload(["perc:surdo", "perc:engine", "perc:agogo-hi", "perc:agogo-lo", "mar"]);
+    Sound.preload(["perc:surdo-orig-1", "perc:surdo-orig-2", "perc:engine", "perc:agogo-hi", "perc:agogo-lo", "mar"]);
     root.innerHTML = `
       <section class="panel">
         <h2>רובוט מול סמבה</h2>
@@ -762,7 +762,7 @@
       const offs = [0, 0.25 + 0.03 * s, 0.5 - 0.045 * s, 0.75 - 0.045 * s];
       const when = t + (offs[sub] - sub * 0.25) * beatDur;
       if (sub === 0) {
-        if (layers.surdo) Sound.perc("surdo", { when, gain: (beat === 1 ? 1 : 0.42) * g("surdo") });
+        if (layers.surdo) Sound.perc(beat === 1 ? "surdo-orig-2" : "surdo-orig-1", { when, gain: (beat === 1 ? 1 : 0.42) * g("surdo") });
         atTime(when, () => beats.forEach((b, k) => b.classList.toggle("now", k === beat)));
       }
       if (layers.shaker) {

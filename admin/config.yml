@@ -103,6 +103,8 @@ collections:
             fields:
               - { name: "surdo", label: "סורדו / תוף בס - מכה חזקה", widget: "file", required: false }
               - { name: "surdo-soft", label: "סורדו / תוף בס - מכה רכה", widget: "file", required: false }
+              - { name: "surdo-orig-2", label: "סורדו של הסמבה - פעימה 2 (כבדה)", widget: "file", required: false }
+              - { name: "surdo-orig-1", label: "סורדו של הסמבה - פעימה 1 (רכה)", widget: "file", required: false }
               - { name: "shaker", label: "רעשן (גאנזה)", widget: "file", required: false }
               - { name: "cowbell", label: "פעמון אגוגו (הגובה משתנה אוטומטית)", widget: "file", required: false }
               - { name: "engine", label: "סמבה: צליל המנוע (מכה קצרה וחדה)", widget: "file", required: false }
