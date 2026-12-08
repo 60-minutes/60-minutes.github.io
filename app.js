@@ -372,24 +372,13 @@
   const PANDEIRO_VIDEO = "uploads/pandeiro2.mp4";
   const PANDEIRO_TIMES = [0.5, 1.267, 2.033, 2.767, 3.567, 4.3, 5.067, 5.8, 6.567, 6.967, 7.333, 7.667, 8.067, 8.467, 8.833, 9.167, 9.6, 10.0, 10.367, 10.7, 11.067, 11.467, 11.867, 12.2, 12.6, 12.967, 13.367, 13.7, 14.067, 14.467, 14.867, 15.2, 15.567, 15.933, 16.333, 16.667, 17.033, 17.433, 17.833, 18.167];
   function pandeiroGuide() {
-    const jingles = Array.from({ length: 10 }, (_, k) => {
-      const a = (k / 10) * Math.PI * 2 + 0.3, x = 100 + Math.cos(a) * 88, y = 100 + Math.sin(a) * 88;
-      return `<rect x="${(x - 7).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="14" height="8" rx="3" fill="#9a968e" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
-    }).join("");
-    const spot = (cx, cy, color, n, cls) => `<g class="pd-spot ${cls}"><circle cx="${cx}" cy="${cy}" r="21" fill="${color}"/><text x="${cx}" y="${cy + 8}" text-anchor="middle">${n}</text></g>`;
-    // left hand: the fist is hidden behind the drum (only its edge peeks out), the thumb lies over the frame
-    const fist = '<rect x="-15" y="30" width="30" height="34" rx="6"/><rect x="-27" y="-6" width="54" height="44" rx="18"/>';
-    const thumb = '<rect x="-8" y="-36" width="16" height="44" rx="8"/>';
-    const handBack = `<g transform="translate(30 172) rotate(45)"><g class="pd-hand-out">${fist}</g><g class="pd-hand-in">${fist}</g>
-      <g class="pd-hand-line"><path d="M-14 26q4 4 9 2M-2 29q5 3 10 0"/></g><rect class="pd-band" x="-16" y="46" width="32" height="8" rx="2"/></g>`;
-    const handThumb = `<g transform="translate(30 172) rotate(45)"><g class="pd-hand-out">${thumb}</g><g class="pd-hand-in">${thumb}</g>
-      <g class="pd-hand-line"><path d="M-6 -10q6 3 12 0"/></g><g class="pd-nail"><ellipse cx="0" cy="-27" rx="5" ry="5.5"/></g></g>`;
+    // real photo of the drum (still from Ricardo Perez's video, turned to the player's view): the left hand holds the frame,
+    // thumb on the skin, fingers curled underneath. Rings light up the printed circles 1-2-3-2.
+    const spot = (cx, cy, rx, ry, color, n, cls) => `<g class="pd-spot ${cls}"><ellipse class="pd-ring" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/><circle cx="${cx}" cy="${cy}" r="27" fill="${color}"/><text x="${cx}" y="${cy + 11}" text-anchor="middle">${n}</text></g>`;
     return `<div class="pd-guide" aria-label="איפה מכים על הפנדרו">
-      <svg viewBox="-30 -8 240 246" role="img">
-        ${handBack}<circle cx="100" cy="100" r="94" fill="#2a2620" stroke="#E5A93C" stroke-width="3"/>${jingles}
-        <circle cx="100" cy="100" r="78" fill="#F2EEE6"/>
-        ${spot(102, 98, "#d8b623", 4, "s4")}${spot(138, 62, "#2e9d55", 2, "s2")}${spot(157, 100, "#2f6fd6", 1, "s1")}${spot(132, 136, "#E0263A", 3, "s3")}
-        <g aria-label="אגודל יד שמאל על המסגרת">${handThumb}</g>
+      <svg viewBox="0 0 640 470" role="img">
+        <image href="uploads/pandeiro-hand.jpg" x="0" y="0" width="640" height="470"/>
+        ${spot(368, 218, 62, 40, "#c9a514", 4, "s4")}${spot(412, 110, 66, 44, "#1f8a45", 2, "s2")}${spot(507, 168, 64, 42, "#2459c4", 1, "s1")}${spot(503, 253, 62, 40, "#c81e31", 3, "s3")}
       </svg>
       <p class="pd-hold">אחזו ביד שמאל</p>
       <ol class="pd-steps"><li><b>1</b> אגודל</li><li><b>2</b> קצות האצבעות</li><li><b>3</b> עקב כף היד</li><li><b>2</b> קצות האצבעות</li></ol>
