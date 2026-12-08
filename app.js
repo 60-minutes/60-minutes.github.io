@@ -769,7 +769,7 @@
       const offs = [0, 0.25 + 0.03 * s, 0.5 - 0.045 * s, 0.75 - 0.045 * s];
       const when = t + (offs[sub] - sub * 0.25) * beatDur;
       if (sub === 0) {
-        if (layers.surdo) Sound.perc(beat === 1 ? "surdo-orig-2" : "surdo-orig-1", { when, gain: (beat === 1 ? 1 : 0.42) * g("surdo") });
+        if (layers.surdo) Sound.perc(beat === 1 ? "surdo-orig-2" : "surdo-orig-1", { when, gain: (beat === 1 ? 1 : 0.28) * g("surdo") }); // steady 80 Hz surdo Lior approved; beat 1 soft
         atTime(when, () => beats.forEach((b, k) => b.classList.toggle("now", k === beat)));
       }
       if (layers.shaker) {
