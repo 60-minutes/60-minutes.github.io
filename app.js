@@ -201,7 +201,8 @@
       else if (ctx && ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
     });
 
-    return { context, now, perc, note, playUrl, preload, stopAll, setOverrides };
+    const bus = () => (ensure() ? limiter : null); // for a recording that plays through an <audio> element
+    return { context, now, perc, note, playUrl, preload, stopAll, setOverrides, bus, url: percUrl };
   })();
 
   /* step scheduler (Web Audio clock, so rhythms stay tight on phones too) */
@@ -835,7 +836,13 @@
 
   /* ---------- 3. Flight of the bumblebee ---------- */
   GAMES.bumblebee = function (root) {
-    Sound.preload(["solo-vln"]);
+    // the music: Lior's recording of a marimba duo playing the piece, looped. The tempo slider speeds it up
+    // or slows it down without changing the pitch, and the distance slider changes the volume.
+    const bee = new Audio(Sound.url("bumblebee-loop"));
+    bee.loop = true; bee.preload = "auto"; bee.setAttribute("playsinline", "");
+    bee.preservesPitch = bee.webkitPreservesPitch = bee.mozPreservesPitch = true;
+    let beeGain = null;
+    const playing = { running: false };
     root.innerHTML = `
       <section class="panel">
         <p class="lead">אתם המנצחים: שלטו במהירות המעוף ובמרחק של הדבורה מהאוזן.</p>
@@ -880,14 +887,26 @@
     $("#accel", root).addEventListener("click", () => rampTo(50));
     $("#rit", root).addEventListener("click", () => rampTo(-50));
 
-    // chromatic, falling and rising like the real flight
-    const LINE = [81, 80, 79, 78, 77, 82, 81, 80, 79, 78, 77, 76, 77, 76, 75, 74, 73, 78, 77, 76, 75, 74, 73, 72, 73, 74, 75, 76, 77, 78, 79, 80];
-    const loop = makeLoop((i, t) => {
-      const step = 60 / Number(tempo.value) / 4;
-      const g = 0.06 + (Number(dist.value) / 100) * 0.85;
-      Sound.note("solo-vln", LINE[i % LINE.length], { when: t, gain: g, dur: Math.min(0.25, step * 1.05), release: 0.04 });
-      return step;
-    });
+    // 150 on the slider = the recording's own speed; Largo is half speed, the top is one and a half
+    const rate = () => { const v = Number(tempo.value); return v <= 150 ? 0.5 + (v - 60) / 90 * 0.5 : 1 + (v - 150) / 70 * 0.5; };
+    const vol = () => 0.06 + (Number(dist.value) / 100) * 0.94;
+    function apply() {
+      try { bee.playbackRate = rate(); } catch (e) {}
+      if (beeGain) beeGain.gain.setTargetAtTime(vol(), beeGain.context.currentTime, 0.05);
+      else bee.volume = vol();
+    }
+    tempo.addEventListener("input", apply); dist.addEventListener("input", apply);
+    const loop = {
+      get running() { return playing.running; },
+      start() {
+        const c = Sound.context();
+        if (c && !beeGain) {
+          try { const src = c.createMediaElementSource(bee); beeGain = c.createGain(); src.connect(beeGain); beeGain.connect(Sound.bus()); } catch (e) { beeGain = null; }
+        }
+        apply(); bee.play().catch(() => {}); playing.running = true;
+      },
+      stop() { bee.pause(); playing.running = false; }
+    };
 
     // vector bee on canvas
     const cv = $("#bee", root), cx = cv.getContext("2d");
@@ -924,7 +943,7 @@
       if (loop.running) { loop.stop(); btn.innerHTML = `${ICON.play}<span>שחררו את הדבורה</span>`; }
       else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הדבורה</span>`; }
     });
-    return () => { cancelAnimationFrame(raf); clearInterval(ramp); window.removeEventListener("resize", size); };
+    return () => { cancelAnimationFrame(raf); clearInterval(ramp); bee.pause(); bee.removeAttribute("src"); window.removeEventListener("resize", size); };
   };
 
   /* ---------- 4. Take Five: meter machine + 3+2 dodge ---------- */
