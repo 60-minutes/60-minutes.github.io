@@ -359,14 +359,16 @@
     const u = String(url || "").trim();
     let m = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
     if (m) return `<div class="video-frame wide"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}" title="סרטון" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
-    if (/facebook\.com|fb\.watch/.test(u)) return `<div class="video-frame tall"><iframe src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false&width=360" title="סרטון" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
+    // short "share" links cannot be embedded by Facebook, so those get only the link card
+    if (/facebook\.com\/(reel|watch|[^/]+\/videos)|fb\.watch/.test(u) && !/\/share\//.test(u)) return `<div class="video-frame tall"><iframe src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false&width=360" title="סרטון" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
     return "";
   }
   function videoSection(u) {
     if (!u.videoUrl) return "";
     return `<section class="panel video-panel"><h2>${esc(u.videoTitle || "סרטון")}</h2>${u.videoText ? `<p class="lead">${esc(u.videoText)}</p>` : ""}
-      ${videoEmbed(u.videoUrl)}
-      <p style="margin-top:12px"><a class="btn ghost" href="${esc(u.videoUrl)}" target="_blank" rel="noopener">הסרטון לא מופיע? לצפייה ישירות</a></p></section>`;
+      ${(() => { const e = videoEmbed(u.videoUrl); return e
+        ? `${e}<p style="margin-top:12px"><a class="btn ghost" href="${esc(u.videoUrl)}" target="_blank" rel="noopener">הסרטון לא מופיע? לצפייה ישירות</a></p>`
+        : `<a class="btn big" href="${esc(u.videoUrl)}" target="_blank" rel="noopener">${ICON.play}<span>לצפייה בסרטון</span></a>`; })()}</section>`;
   }
 
   function renderUnit(app, u, teacher) {
