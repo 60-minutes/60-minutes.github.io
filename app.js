@@ -370,7 +370,10 @@
       return `<div class="video-frame local"><video controls playsinline preload="metadata" poster="${esc(poster)}" src="${esc(u)}"></video></div>`;
     }
     let m = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
-    if (m) return `<div class="video-frame wide"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}" title="סרטון" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+    // a segment only: "start=37&end=44" (or t=37) in the link plays just that part
+    const st = (u.match(/[?&](?:start|t)=(\d+)/) || [])[1], en = (u.match(/[?&]end=(\d+)/) || [])[1];
+    const seg = st || en ? `?${[st ? "start=" + st : "", en ? "end=" + en : ""].filter(Boolean).join("&")}&rel=0` : "";
+    if (m) return `<div class="video-frame wide"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}${seg}" title="סרטון" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
     // short "share" links cannot be embedded by Facebook, so those get only the link card
     if (/facebook\.com\/(reel|watch|[^/]+\/videos)|fb\.watch/.test(u) && !/\/share\//.test(u)) return `<div class="video-frame tall"><iframe src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false&width=360" title="סרטון" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
     return "";

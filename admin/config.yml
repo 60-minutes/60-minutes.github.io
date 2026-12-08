@@ -60,7 +60,7 @@ collections:
               - { name: "liveAudio", label: "הקלטה של היצירה להאזנה בכיתה (MP3, לא חובה)", widget: "file", required: false }
               - { name: "videoTitle", label: "סרטון: כותרת (למשל נסו לנגן בפנדרו)", widget: "string", required: false }
               - { name: "videoText", label: "סרטון: הסבר קצר", widget: "text", required: false }
-              - { name: "videoUrl", label: "סרטון: קובץ MP4 שהועלה, או קישור ליוטיוב / פייסבוק", widget: "string", required: false }
+              - { name: "videoUrl", label: "סרטון: קובץ MP4 שהועלה, או קישור ליוטיוב / פייסבוק (ביוטיוב אפשר להוסיף &start=37&end=44 כדי לנגן רק קטע)", widget: "string", required: false }
               - { name: "videoCredit", label: "סרטון: קרדיט ליוצר", widget: "string", required: false }
               - name: "mix"
                 label: "מיקסר הבטריה (רק בסמבה): עוצמה של כל שכבה באחוזים, 100 = רגיל"
