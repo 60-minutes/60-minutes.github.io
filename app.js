@@ -37,7 +37,7 @@
 
   /* ---------------- audio engine (recorded samples only) ---------------- */
   const Sound = (() => {
-    let ctx = null, master = null;
+    let ctx = null, master = null, limiter = null;
     const raw = new Map();      // url -> Promise<ArrayBuffer|null>  (downloaded, works before any tap)
     const decoded = new Map();  // url -> Promise<AudioBuffer|null>  (needs the audio engine)
     const ready = new Map();    // url -> AudioBuffer
@@ -49,8 +49,12 @@
         const C = window.AudioContext || window.webkitAudioContext;
         if (!C) return null;
         try { ctx = new C({ latencyHint: "interactive" }); } catch (e) { ctx = new C(); }
+        limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -4; limiter.knee.value = 2; limiter.ratio.value = 20;
+        limiter.attack.value = 0.002; limiter.release.value = 0.12;
+        limiter.connect(ctx.destination);
         master = ctx.createGain();
-        master.connect(ctx.destination);
+        master.connect(limiter);
         raw.forEach((_, url) => decode(url)); // decode everything that was already downloaded
       }
       if (ctx.state !== "running") ctx.resume().catch(() => {});
@@ -134,7 +138,7 @@
       if (!ctx) return;
       try { master.disconnect(); } catch (e) {}
       master = ctx.createGain();
-      master.connect(ctx.destination);
+      master.connect(limiter);
     }
     function setOverrides(o) { overrides = {}; for (const k in o || {}) if (o[k]) overrides[k] = o[k]; }
 
@@ -372,13 +376,50 @@
   const PANDEIRO_VIDEO = "uploads/pandeiro2.mp4";
   const PANDEIRO_TIMES = [0.5, 1.267, 2.033, 2.767, 3.567, 4.3, 5.067, 5.8, 6.567, 6.967, 7.333, 7.667, 8.067, 8.467, 8.833, 9.167, 9.6, 10.0, 10.367, 10.7, 11.067, 11.467, 11.867, 12.2, 12.6, 12.967, 13.367, 13.7, 14.067, 14.467, 14.867, 15.2, 15.567, 15.933, 16.333, 16.667, 17.033, 17.433, 17.833, 18.167];
   function pandeiroGuide() {
-    // real photo of the drum (still from Ricardo Perez's video, turned to the player's view): the left hand holds the frame,
-    // thumb on the skin, fingers curled underneath. Rings light up the printed circles 1-2-3-2.
-    const spot = (cx, cy, rx, ry, color, n, cls) => `<g class="pd-spot ${cls}"><ellipse class="pd-ring" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/><circle cx="${cx}" cy="${cy}" r="27" fill="${color}"/><text x="${cx}" y="${cy + 11}" text-anchor="middle">${n}</text></g>`;
+    const jingles = Array.from({ length: 10 }, (_, k) => {
+      const a = (k / 10) * Math.PI * 2 + 0.3, x = 100 + Math.cos(a) * 88, y = 100 + Math.sin(a) * 88;
+      return `<rect x="${(x - 7).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="14" height="8" rx="3" fill="#9a968e" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+    }).join("");
+    const spot = (cx, cy, color, n, cls) => `<g class="pd-spot ${cls}"><circle cx="${cx}" cy="${cy}" r="21" fill="${color}"/><text x="${cx}" y="${cy + 8}" text-anchor="middle">${n}</text></g>`;
+    // left hand traced from the video still: palm toward us under the rim, thumb (pad side, no nail) up on the skin,
+    // the other fingers curled behind the frame so only their edge shows at the rim
+    // left hand traced from Lior's sketch (drawn in the sketch's own coordinates, then scaled onto the drum):
+    // palm toward us below the drum, thumb up on the skin, fingers curled over the bottom rim. Shaded to look real.
+    const SIL = "M75 1270C110 1220 150 1160 170 1100C185 1040 195 980 225 920C255 870 300 815 340 785C360 775 382 790 377 813C370 846 345 881 323 915C313 935 306 950 306 962C330 972 420 984 498 990C506 1012 498 1046 480 1068C440 1110 395 1150 360 1200C335 1240 315 1280 305 1320L60 1320Z";
+    const hand = `<g class="pd-hand" transform="rotate(26 100 100) translate(100 100) scale(0.2052) translate(-483 -515)">
+      <defs>
+        <linearGradient id="pdSkin" x1="0.9" y1="0" x2="0.1" y2="1"><stop offset="0" stop-color="#f3cba8"/><stop offset=".55" stop-color="#e6b089"/><stop offset="1" stop-color="#cf9470"/></linearGradient>
+        <linearGradient id="pdFing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d79c76"/><stop offset="1" stop-color="#c4845f"/></linearGradient>
+        <linearGradient id="pdNail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e2d7"/><stop offset="1" stop-color="#f0d3c4"/></linearGradient>
+        <clipPath id="pdClip"><path d="${SIL}"/></clipPath>
+        <filter id="pdBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="pdSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+      </defs>
+      <path d="${SIL}" transform="translate(16 22)" fill="#000" opacity=".35" filter="url(#pdBlur)"/>
+      <path d="${SIL}" fill="url(#pdSkin)"/>
+      <g clip-path="url(#pdClip)">
+        <path d="${SIL}" fill="none" stroke="#a5653f" stroke-width="40" opacity=".55" filter="url(#pdBlur)"/>
+        <ellipse cx="245" cy="1030" rx="55" ry="90" fill="#f7d6b8" opacity=".7" filter="url(#pdBlur)" transform="rotate(25 245 1030)"/>
+        <path d="M306 962C330 972 420 984 498 990C506 1014 496 1040 476 1052C430 1032 362 1002 314 980Z" fill="url(#pdFing)"/>
+        <path d="M314 980C362 1002 430 1032 476 1052" fill="none" stroke="#9a5a37" stroke-width="10" opacity=".6" filter="url(#pdSoft)"/>
+        <path d="M354 968C356 982 360 994 366 1004M406 978C408 994 412 1010 418 1024M456 986C457 1004 460 1022 464 1040" fill="none" stroke="#8d5232" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+        <path d="M300 975C284 1010 284 1060 300 1100" fill="none" stroke="#b0704a" stroke-width="14" opacity=".45" filter="url(#pdSoft)"/>
+        <path d="M262 868C300 880 322 900 330 925" fill="none" stroke="#b77653" stroke-width="16" opacity=".4" filter="url(#pdSoft)"/>
+      </g>
+      <g fill="none" stroke="#9c6040" stroke-linecap="round" opacity=".55" stroke-width="4">
+        <path d="M250 1000C270 985 290 978 304 975"/><path d="M292 1045C300 1080 315 1110 325 1135"/>
+        <path d="M340 1012C355 1045 372 1070 390 1090"/><path d="M205 1160C235 1120 265 1085 300 1062"/>
+        <path d="M268 880Q286 892 302 886"/>
+      </g>
+      <path transform="translate(351 816) rotate(36)" d="M-21 -8C-21 -23-12-29 0-29C12-29 21-23 21-8L21 18C21 25 17 28 11 28L-11 28C-17 28-21 25-21 18Z" fill="url(#pdNail)" stroke="#c9957a" stroke-width="2.5"/>
+      <path d="${SIL}" fill="none" stroke="#7d4a2c" stroke-width="4" stroke-linejoin="round"/>
+    </g>`;
     return `<div class="pd-guide" aria-label="איפה מכים על הפנדרו">
-      <svg viewBox="0 0 640 470" role="img">
-        <image href="uploads/pandeiro-hand.jpg" x="0" y="0" width="640" height="470"/>
-        ${spot(368, 218, 62, 40, "#c9a514", 4, "s4")}${spot(412, 110, 66, 44, "#1f8a45", 2, "s2")}${spot(507, 168, 64, 42, "#2459c4", 1, "s1")}${spot(503, 253, 62, 40, "#c81e31", 3, "s3")}
+      <svg viewBox="-30 -8 240 246" role="img">
+        <circle cx="100" cy="100" r="94" fill="#2a2620" stroke="#E5A93C" stroke-width="3"/>${jingles}
+        <circle cx="100" cy="100" r="78" fill="#F2EEE6"/>
+        ${spot(102, 98, "#d8b623", 4, "s4")}${spot(138, 62, "#2e9d55", 2, "s2")}${spot(157, 100, "#2f6fd6", 1, "s1")}${spot(132, 136, "#E0263A", 3, "s3")}
+        <g aria-label="יד שמאל אוחזת בתוף, האגודל על העור">${hand}</g>
       </svg>
       <p class="pd-hold">אחזו ביד שמאל</p>
       <ol class="pd-steps"><li><b>1</b> אגודל</li><li><b>2</b> קצות האצבעות</li><li><b>3</b> עקב כף היד</li><li><b>2</b> קצות האצבעות</li></ol>
@@ -581,7 +622,8 @@
   };
 
   /* ---------- 2. Samba groove lab ---------- */
-  const MIX_LAYERS = [["surdo", "סורדו"], ["engine", "מנוע"], ["agogo", "אגוגו"], ["harmony", "הרמוניה"]];
+  const MIX_LAYERS = [["surdo", "סורדו", 300], ["bass", "בס מרימבה", 300], ["engine", "מנוע", 150], ["agogo", "אגוגו", 150], ["harmony", "אקורדים", 150]];
+  const MIX_KEYS = MIX_LAYERS.map((l) => l[0]);
   // Saves the samba mix straight into content/data.json on GitHub, with the token the admin panel (Sveltia CMS)
   // keeps in this browser after "Sign In with Token". No server: the browser talks to the GitHub API directly.
   async function saveSambaMix(mix) {
@@ -617,13 +659,15 @@
           <button class="choice on" type="button" data-l="agogo" aria-pressed="true"><b>3. פעמון אגוגו (פרטידו אלטו)</b><span>מקצב סינקופטי בשני צלילים</span></button>
           <button class="choice on" type="button" data-l="harmony" aria-pressed="true"><b>4. הרמוניה</b><span>מרימבה: בס ואקורדים במקצב של גיטרת סמבה</span></button>
         </div>
-        <div class="sub mixer" style="margin-top:14px">
-          <h3>מיקסר</h3>
-          <div class="mix-grid">${MIX_LAYERS.map(([k, name]) => `<label class="slider"><span class="top">${name} <span class="val" id="mx-${k}-val"></span></span>
-            <input type="range" min="0" max="150" step="5" data-mx="${k}"></label>`).join("")}</div>
+        <details class="mixer" style="margin-top:14px">
+          <summary class="btn ghost">מיקסר</summary>
+          <div class="sub">
+          <div class="mix-grid">${MIX_LAYERS.map(([k, name, max]) => `<label class="slider"><span class="top">${name} <span class="val" id="mx-${k}-val"></span></span>
+            <input type="range" min="0" max="${max}" step="5" data-mx="${k}"></label>`).join("")}</div>
           ${teacher ? `<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="mx-save">שמירת המיקס כברירת מחדל באתר</button>
             <button class="btn ghost" type="button" id="mx-reset">חזרה למיקס השמור</button></div><p class="mx-msg" id="mx-msg" role="status"></p>` : ""}
-        </div>
+          </div>
+        </details>
         <div class="grid2" style="margin:18px 0">
           <label class="slider sub"><span class="top">תנודה (Suingue) <span class="val" id="sw-val"></span></span>
             <input type="range" id="sw" min="0" max="100" value="85">
@@ -645,7 +689,7 @@
 
     const layers = { surdo: true, shaker: true, agogo: true, harmony: true };
     // mixer: volume per layer in %, 100 = the original balance. The saved default lives in content/data.json (units[samba].mix).
-    const savedMix = () => Object.assign({ surdo: 100, engine: 100, agogo: 100, harmony: 100 }, u && u.mix);
+    const savedMix = () => Object.assign({ surdo: 100, bass: 100, engine: 100, agogo: 100, harmony: 100 }, u && u.mix);
     const mix = savedMix();
     const mxIn = $$("[data-mx]", root);
     function mixLabels() { mxIn.forEach((el) => { $(`#mx-${el.dataset.mx}-val`, root).textContent = `${mix[el.dataset.mx]}%`; }); }
@@ -658,7 +702,7 @@
       $("#mx-reset", root).addEventListener("click", () => { mixSet(savedMix()); msg.textContent = ""; });
       $("#mx-save", root).addEventListener("click", async () => {
         msg.textContent = "שומר...";
-        const m = { surdo: mix.surdo, engine: mix.engine, agogo: mix.agogo, harmony: mix.harmony };
+        const m = {}; MIX_KEYS.forEach((k) => { m[k] = mix[k]; });
         try {
           await saveSambaMix(m);
           u.mix = m;
@@ -714,7 +758,7 @@
       // two chords, 8 beats each, as in the video: G7(b9) with the bass on B and F, then Bbm6 with the bass on Bb and F
       const h = i % 16, ch = Math.floor(i / 32) % 2 ? HCH[1] : HCH[0];
       if (layers.harmony) {
-        if (h % 4 === 0) Sound.note("mar", h < 8 ? ch.bass[0] : ch.bass[1], { when, gain: 0.85 * g("harmony") });
+        if (h % 4 === 0) Sound.note("mar", h < 8 ? ch.bass[0] : ch.bass[1], { when, gain: 0.85 * g("bass") });
         if (HARM.includes(h)) ch.notes.forEach((n) => Sound.note("mar", n, { when, gain: 0.42 * g("harmony"), dur: beatDur * 0.45, release: 0.08 }));
       }
       return beatDur / 4;

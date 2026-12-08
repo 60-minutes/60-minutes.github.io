@@ -68,10 +68,11 @@ collections:
                 required: false
                 collapsed: true
                 fields:
-                  - { name: "surdo", label: "סורדו", widget: "number", value_type: "int", min: 0, max: 150, default: 100, required: false }
+                  - { name: "surdo", label: "סורדו (בס)", widget: "number", value_type: "int", min: 0, max: 300, default: 100, required: false }
+                  - { name: "bass", label: "בס מרימבה (בהרמוניה)", widget: "number", value_type: "int", min: 0, max: 300, default: 100, required: false }
                   - { name: "engine", label: "מנוע", widget: "number", value_type: "int", min: 0, max: 150, default: 100, required: false }
                   - { name: "agogo", label: "אגוגו", widget: "number", value_type: "int", min: 0, max: 150, default: 100, required: false }
-                  - { name: "harmony", label: "הרמוניה", widget: "number", value_type: "int", min: 0, max: 150, default: 100, required: false }
+                  - { name: "harmony", label: "אקורדים בהרמוניה", widget: "number", value_type: "int", min: 0, max: 150, default: 100, required: false }
               - { name: "aboutComposer", label: "על המלחין / המסורת", widget: "text" }
               - { name: "aboutPiece", label: "על היצירה", widget: "text" }
               - { name: "musicalFeatures", label: "מאפיינים מוזיקליים (כותרת: הסבר)", label_singular: "מאפיין", widget: "list", field: { name: "text", label: "מאפיין", widget: "text" } }
