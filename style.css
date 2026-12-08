@@ -300,14 +300,28 @@ img { max-width: 100%; display: block; }
 .beats.bars2 .beat { min-width: 0; flex: 1 1 0; padding-inline: 2px; }
 .beats.bars2 .beat:nth-child(5) { margin-inline-start: 10px; }
 .beats.bars2 .beat .w { font-size: 11px; white-space: nowrap; }
+/* metallophone: five light-blue aluminium bars, the same colour, each held by two pins */
+.xylo { padding: 14px 10px; border-radius: 16px; background: linear-gradient(180deg, #2a1d12, #1a120b); border: 1px solid rgba(255, 255, 255, .08); box-shadow: inset 0 2px 10px rgba(0, 0, 0, .6); }
 .xylo button {
-  border: 0; border-radius: 12px; cursor: pointer; color: #1a1206; font-weight: 800; font-size: 20px;
+  position: relative; border: 0; border-radius: 8px; cursor: pointer; color: #0d2a3a; font-weight: 800; font-size: 20px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: manipulation;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 10px 24px -12px rgba(229, 169, 60, .5);
+  background: linear-gradient(90deg, #7fc4e4 0%, #c9ecfb 28%, #e9f8ff 42%, #a6dbf2 62%, #6fb6d8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -3px 6px rgba(20, 70, 100, .35), 0 8px 18px -8px rgba(0, 0, 0, .8);
   transition: transform .06s, filter .06s, box-shadow .06s;
 }
-.xylo button small { font-size: 12px; font-weight: 500; opacity: .75; }
-.xylo button.hit { transform: translateY(4px); filter: brightness(1.2); box-shadow: 0 0 30px -4px var(--gold); }
+.xylo button::before, .xylo button::after {
+  content: ""; position: absolute; inset-inline-start: 50%; width: 9px; height: 9px; margin-inline-start: -4.5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f4f4f4, #8a8f94 60%, #4a4f54); box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+.xylo button::before { top: 12px; }
+.xylo button::after { bottom: 12px; }
+.xylo button small { font-size: 12px; font-weight: 600; opacity: .7; }
+.xylo button.hit { transform: translateY(3px); filter: brightness(1.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 0 30px -2px #8fd6f5; }
+.panel h2.step-h { display: flex; align-items: center; gap: 10px; }
+.panel h2.step-h .num {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--gold); color: var(--gold); font-family: var(--font-display); font-size: 15px; font-weight: 600;
+}
 
 /* canvases */
 canvas.stage { width: 100%; display: block; border-radius: 14px; background: rgba(0, 0, 0, .35); border: 1px solid var(--glass-border); touch-action: none; }

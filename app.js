@@ -1276,29 +1276,27 @@
   GAMES.pentatonic = function (root) {
     Sound.preload(["vib", "marimba", "perc:woodblock-hi", "perc:woodblock-lo", "perc:claves", "perc:tumba", "perc:conga", "perc:shaker"]);
     const NOTES = [{ n: "דו", m: 72 }, { n: "רה", m: 74 }, { n: "מי", m: 76 }, { n: "סול", m: 79 }, { n: "לה", m: 81 }];
-    const SHADES = ["linear-gradient(180deg,#f3c977,#c98d2a)", "linear-gradient(180deg,#f0c068,#c0841f)", "linear-gradient(180deg,#ebb655,#b67a18)", "linear-gradient(180deg,#e5a93c,#a86d12)", "linear-gradient(180deg,#dc9c2e,#9a620c)"];
     root.innerHTML = `
       <section class="panel">
-        <h2>נגנו חופשי</h2>
-        <p class="lead">חמישה צלילים, מהנמוך משמאל לגבוה מימין, ואי אפשר לטעות: כל צירוף נשמע טוב. אפשר להפעיל ליווי מסין, מקונגו או מגוואטמלה.</p>
-        <div class="row" style="margin-bottom:14px">
-          <div class="chips" id="cul"><button class="chip on" type="button" data-c="china">סין</button><button class="chip" type="button" data-c="congo">קונגו</button><button class="chip" type="button" data-c="guatemala">גוואטמלה</button></div>
-          <button class="btn" type="button" id="beat">${ICON.play}<span>ליווי</span></button>
-        </div>
+        <h2 class="step-h"><span class="num">1</span>נגנו חופשי</h2>
+        <p class="lead">לחצו על הקלידים של המטלופון: הנמוך משמאל, הגבוה מימין. יש רק חמישה צלילים, ולכן אי אפשר לטעות. כל צירוף נשמע טוב.</p>
         <div class="xylo" id="xylo">
-          ${NOTES.map((x, i) => `<button type="button" data-i="${i}" style="height:${170 - i * 14}px;background:${SHADES[i]}">${x.n}<small>צליל ${i + 1}</small></button>`).join("")}
+          ${NOTES.map((x, i) => `<button type="button" data-i="${i}" style="height:${178 - i * 14}px">${x.n}<small>צליל ${i + 1}</small></button>`).join("")}
         </div>
+        <div class="step-label quiet">רוצים ליווי?<small>בחרו סגנון ולחצו "הפעילו ליווי"</small></div>
+        <div class="chips" id="cul" style="margin-bottom:12px"><button class="chip on" type="button" data-c="china">סין</button><button class="chip" type="button" data-c="congo">קונגו</button><button class="chip" type="button" data-c="guatemala">גוואטמלה</button></div>
+        <button class="btn big" type="button" id="beat">${ICON.play}<span>הפעילו ליווי</span></button>
       </section>
       <div class="grid2">
         <section class="panel">
-          <h2>שאלה ותשובה</h2>
-          <p class="lead">הקשיבו לשלושה צלילים ונגנו אותם בחזרה באותו סדר.</p>
+          <h2 class="step-h"><span class="num">2</span>שאלה ותשובה</h2>
+          <p class="lead">לחצו "השמיעו שאלה" והקשיבו לשלושה צלילים. אחר כך נגנו אותם בחזרה על המטלופון, באותו סדר.</p>
           <div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" type="button" id="echo">השמיעו שאלה</button><span class="badge">ניקוד: <span id="e-score">0</span></span></div>
           <p class="status" id="e-msg">לחצו על "השמיעו שאלה".</p>
         </section>
         <section class="panel">
-          <h2>המציאו סיומת אחרת</h2>
-          <p class="lead">על קצב רגוע: תיבה אחת מתנגנת, ובתיבה השקטה שאחריה אתם מנגנים סיומת משלכם. כל פעם סיומת חדשה.</p>
+          <h2 class="step-h"><span class="num">3</span>המציאו סיומת אחרת</h2>
+          <p class="lead">לחצו "התחילו". בתיבה הראשונה שומעים פתיחה. בתיבה השקטה שאחריה ("תורכם") נגנו על המטלופון סיומת משלכם. בכל פעם נסו סיומת חדשה.</p>
           <div class="beats bars2" id="e-beats" style="margin-bottom:12px">${[1, 2, 3, 4, 1, 2, 3, 4].map((n, k) => `<div class="beat ${k < 4 ? "acc" : ""}"><span class="n">${n}</span><span class="w">${k === 0 ? "פתיחה" : k === 4 ? "תורכם" : ""}</span></div>`).join("")}</div>
           <div class="row" style="margin-bottom:12px"><button class="btn" type="button" id="end">${ICON.play}<span>התחילו</span></button><button class="btn ghost" type="button" id="new">פתיחה אחרת</button></div>
           <p class="status" id="n-msg">סיומות מקוריות: 0</p>
@@ -1402,8 +1400,8 @@
     });
     const bb = $("#beat", root);
     bb.addEventListener("click", () => {
-      if (loop.running) { loop.stop(); bb.innerHTML = `${ICON.play}<span>ליווי</span>`; }
-      else { stopEnding(); loop.start(); bb.innerHTML = `${ICON.stop}<span>עצירה</span>`; }
+      if (loop.running) { loop.stop(); bb.innerHTML = `${ICON.play}<span>הפעילו ליווי</span>`; }
+      else { stopEnding(); loop.start(); bb.innerHTML = `${ICON.stop}<span>עצרו את הליווי</span>`; }
     });
   };
 
