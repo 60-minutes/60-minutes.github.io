@@ -50,8 +50,9 @@
         if (!C) return null;
         try { ctx = new C({ latencyHint: "interactive" }); } catch (e) { ctx = new C(); }
         limiter = ctx.createDynamicsCompressor();
-        limiter.threshold.value = -4; limiter.knee.value = 2; limiter.ratio.value = 20;
-        limiter.attack.value = 0.002; limiter.release.value = 0.12;
+        // safety limiter only: touches nothing below about -1 dB and lets go fast, so the groove does not "pump"
+        limiter.threshold.value = -1; limiter.knee.value = 0; limiter.ratio.value = 20;
+        limiter.attack.value = 0.001; limiter.release.value = 0.05;
         limiter.connect(ctx.destination);
         master = ctx.createGain();
         master.connect(limiter);
@@ -106,7 +107,7 @@
     }
 
     function playUrl(url, o = {}) {
-      if (!url || !ensure()) return;
+      if (!url || (o.when != null && o.when < 0) || !ensure()) return; // when < 0 = a skipped (missed) step
       const buf = ready.get(url);
       if (buf) { start(buf, o); return; }
       decode(url).then((b) => { if (b && (!o.when || o.when > now() - 0.05)) start(b, o); });
@@ -184,7 +185,10 @@
     let timer = null, next = 0, i = 0;
     function tick() {
       const c = Sound.context();
-      while (next < c.currentTime + 0.12) { next += onStep(i, next); i++; }
+      // if the browser paused the timer (busy tablet, screen lock), skip the missed steps instead of
+      // firing them all at once, which garbles the rhythm
+      while (next < c.currentTime - 0.03) { next += onStep(i, -1); i++; }
+      while (next < c.currentTime + 0.15) { next += onStep(i, next); i++; }
     }
     const loop = {
       start() { const c = Sound.context(); if (!c) return; next = c.currentTime + 0.08; i = 0; clearInterval(timer); timer = setInterval(tick, 25); tick(); },
@@ -716,7 +720,8 @@
     function mixSet(m) { Object.assign(mix, m); mxIn.forEach((el) => { el.value = mix[el.dataset.mx]; }); mixLabels(); }
     mxIn.forEach((el) => el.addEventListener("input", () => { mix[el.dataset.mx] = Number(el.value); mixLabels(); }));
     mixSet(mix);
-    const g = (k) => mix[k] / 100;
+    // 0.55 = headroom: all the layers together stay under the safety limiter, so nothing gets squashed
+    const g = (k) => (mix[k] / 100) * 0.55;
     if (teacher) {
       const msg = $("#mx-msg", root);
       $("#mx-reset", root).addEventListener("click", () => { mixSet(savedMix()); msg.textContent = ""; });
