@@ -487,7 +487,7 @@
       </main>`;
     bindLogout(app);
     const game = GAMES[u.gameType];
-    if (game) cleanup = game($("#game", app), u) || null;
+    if (game) cleanup = game($("#game", app), u, teacher) || null;
     bindPandeiro(app);
   }
 
@@ -581,7 +581,31 @@
   };
 
   /* ---------- 2. Samba groove lab ---------- */
-  GAMES.samba = function (root) {
+  const MIX_LAYERS = [["surdo", "סורדו"], ["engine", "מנוע"], ["agogo", "אגוגו"], ["harmony", "הרמוניה"]];
+  // Saves the samba mix straight into content/data.json on GitHub, with the token the admin panel (Sveltia CMS)
+  // keeps in this browser after "Sign In with Token". No server: the browser talks to the GitHub API directly.
+  async function saveSambaMix(mix) {
+    let user = null;
+    try { user = JSON.parse(localStorage.getItem("sveltia-cms.user") || "null"); } catch (e) {}
+    if (!user || !user.token) throw new Error("login");
+    const api = "https://api.github.com/repos/eldadlior-debug/Yom-Hakasha/contents/content/data.json";
+    const headers = { Authorization: "token " + user.token, Accept: "application/vnd.github+json" };
+    const r = await fetch(api + "?ref=main&t=" + Date.now(), { headers, cache: "no-store" });
+    if (r.status === 401) throw new Error("login");
+    if (!r.ok) throw new Error("get");
+    const file = await r.json();
+    const bytes = Uint8Array.from(atob(file.content.replace(/\n/g, "")), (c) => c.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    const unit = data.units.find((x) => x.id === "samba");
+    if (!unit) throw new Error("get");
+    unit.mix = mix;
+    const out = new TextEncoder().encode(JSON.stringify(data, null, 2) + "\n");
+    let bin = ""; out.forEach((b) => { bin += String.fromCharCode(b); });
+    const put = await fetch(api, { method: "PUT", headers, body: JSON.stringify({ message: "מיקס הבטריה נשמר מהאתר", content: btoa(bin), sha: file.sha, branch: "main" }) });
+    if (put.status === 401) throw new Error("login");
+    if (!put.ok) throw new Error("put");
+  }
+  GAMES.samba = function (root, u, teacher) {
     Sound.preload(["perc:surdo", "perc:engine", "perc:agogo-hi", "perc:agogo-lo", "mar"]);
     root.innerHTML = `
       <section class="panel">
@@ -592,6 +616,13 @@
           <button class="choice on" type="button" data-l="shaker" aria-pressed="true"><b>2. מנוע (גאנזה וקאישה)</b><span>רצף חלקי 16: טא-קא-די-מי</span></button>
           <button class="choice on" type="button" data-l="agogo" aria-pressed="true"><b>3. פעמון אגוגו (פרטידו אלטו)</b><span>מקצב סינקופטי בשני צלילים</span></button>
           <button class="choice on" type="button" data-l="harmony" aria-pressed="true"><b>4. הרמוניה</b><span>מרימבה: בס ואקורדים במקצב של גיטרת סמבה</span></button>
+        </div>
+        <div class="sub mixer" style="margin-top:14px">
+          <h3>מיקסר</h3>
+          <div class="mix-grid">${MIX_LAYERS.map(([k, name]) => `<label class="slider"><span class="top">${name} <span class="val" id="mx-${k}-val"></span></span>
+            <input type="range" min="0" max="150" step="5" data-mx="${k}"></label>`).join("")}</div>
+          ${teacher ? `<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="mx-save">שמירת המיקס כברירת מחדל באתר</button>
+            <button class="btn ghost" type="button" id="mx-reset">חזרה למיקס השמור</button></div><p class="mx-msg" id="mx-msg" role="status"></p>` : ""}
         </div>
         <div class="grid2" style="margin:18px 0">
           <label class="slider sub"><span class="top">תנודה (Suingue) <span class="val" id="sw-val"></span></span>
@@ -613,6 +644,32 @@
       </section>`;
 
     const layers = { surdo: true, shaker: true, agogo: true, harmony: true };
+    // mixer: volume per layer in %, 100 = the original balance. The saved default lives in content/data.json (units[samba].mix).
+    const savedMix = () => Object.assign({ surdo: 100, engine: 100, agogo: 100, harmony: 100 }, u && u.mix);
+    const mix = savedMix();
+    const mxIn = $$("[data-mx]", root);
+    function mixLabels() { mxIn.forEach((el) => { $(`#mx-${el.dataset.mx}-val`, root).textContent = `${mix[el.dataset.mx]}%`; }); }
+    function mixSet(m) { Object.assign(mix, m); mxIn.forEach((el) => { el.value = mix[el.dataset.mx]; }); mixLabels(); }
+    mxIn.forEach((el) => el.addEventListener("input", () => { mix[el.dataset.mx] = Number(el.value); mixLabels(); }));
+    mixSet(mix);
+    const g = (k) => mix[k] / 100;
+    if (teacher) {
+      const msg = $("#mx-msg", root);
+      $("#mx-reset", root).addEventListener("click", () => { mixSet(savedMix()); msg.textContent = ""; });
+      $("#mx-save", root).addEventListener("click", async () => {
+        msg.textContent = "שומר...";
+        const m = { surdo: mix.surdo, engine: mix.engine, agogo: mix.agogo, harmony: mix.harmony };
+        try {
+          await saveSambaMix(m);
+          u.mix = m;
+          msg.textContent = "נשמר. בעוד דקה-שתיים כל מי שנכנס לאתר ישמע את המיקס הזה.";
+        } catch (e) {
+          msg.textContent = e && e.message === "login"
+            ? "כדי לשמור צריך להיכנס קודם לפאנל הניהול (admin) במכשיר הזה, ואז לחזור לכאן וללחוץ שוב."
+            : "השמירה לא הצליחה. בדקו את החיבור לאינטרנט ונסו שוב.";
+        }
+      });
+    }
     const sw = $("#sw", root), bpm = $("#bpm", root);
     const swVal = $("#sw-val", root), bpmVal = $("#bpm-val", root);
     const beats = $$(".beat", root);
@@ -643,22 +700,22 @@
       const offs = [0, 0.25 + 0.03 * s, 0.5 - 0.045 * s, 0.75 - 0.045 * s];
       const when = t + (offs[sub] - sub * 0.25) * beatDur;
       if (sub === 0) {
-        if (layers.surdo) Sound.perc("surdo", { when, gain: beat === 1 ? 1 : 0.42 });
+        if (layers.surdo) Sound.perc("surdo", { when, gain: (beat === 1 ? 1 : 0.42) * g("surdo") });
         atTime(when, () => beats.forEach((b, k) => b.classList.toggle("now", k === beat)));
       }
       if (layers.shaker) {
         const acc = (sub === 0 || sub === 3) ? 0.45 + 0.55 * s : 0.45 - 0.2 * s;
-        Sound.perc("engine", { when, gain: acc });
+        Sound.perc("engine", { when, gain: acc * g("engine") });
       }
       const bell = AGOGO[i % 16];
-      if (layers.agogo && bell) Sound.perc(bell === "H" ? "agogo-hi" : "agogo-lo", { when, gain: 0.7 });
+      if (layers.agogo && bell) Sound.perc(bell === "H" ? "agogo-hi" : "agogo-lo", { when, gain: 0.7 * g("agogo") });
       // harmony: samba guitar pattern over 4 beats (16 sixteenths). Thumb (bass) on every beat,
       // chord on sixteenths 2 | 1,3 | 1,3 | 2,4 of each beat
       // two chords, 8 beats each, as in the video: G7(b9) with the bass on B and F, then Bbm6 with the bass on Bb and F
       const h = i % 16, ch = Math.floor(i / 32) % 2 ? HCH[1] : HCH[0];
       if (layers.harmony) {
-        if (h % 4 === 0) Sound.note("mar", h < 8 ? ch.bass[0] : ch.bass[1], { when, gain: 0.85 });
-        if (HARM.includes(h)) ch.notes.forEach((n) => Sound.note("mar", n, { when, gain: 0.42, dur: beatDur * 0.45, release: 0.08 }));
+        if (h % 4 === 0) Sound.note("mar", h < 8 ? ch.bass[0] : ch.bass[1], { when, gain: 0.85 * g("harmony") });
+        if (HARM.includes(h)) ch.notes.forEach((n) => Sound.note("mar", n, { when, gain: 0.42 * g("harmony"), dur: beatDur * 0.45, release: 0.08 }));
       }
       return beatDur / 4;
     });

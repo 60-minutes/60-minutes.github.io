@@ -132,7 +132,13 @@
       "videoTitle": "נסו לנגן בפנדרו",
       "videoText": "צפו בסרטון ונסו לנגן יחד את המקצב: על פנדרו, על תוף מסגרת או על הירכיים.",
       "videoUrl": "uploads/pandeiro2.mp4",
-      "videoCredit": "הסרטון: Ricardo Perez"
+      "videoCredit": "הסרטון: Ricardo Perez",
+      "mix": {
+        "surdo": 100,
+        "engine": 100,
+        "agogo": 100,
+        "harmony": 100
+      }
     },
     {
       "id": "bumblebee",
