@@ -90,6 +90,9 @@ collections:
               - { name: "surdo-soft", label: "סורדו / תוף בס - מכה רכה", widget: "file", required: false }
               - { name: "shaker", label: "רעשן (גאנזה)", widget: "file", required: false }
               - { name: "cowbell", label: "פעמון אגוגו (הגובה משתנה אוטומטית)", widget: "file", required: false }
+              - { name: "engine", label: "סמבה: צליל המנוע (מכה קצרה וחדה)", widget: "file", required: false }
+              - { name: "agogo-hi", label: "סמבה: אגוגו גבוה", widget: "file", required: false }
+              - { name: "agogo-lo", label: "סמבה: אגוגו נמוך", widget: "file", required: false }
               - { name: "claves", label: "קלאבס / מחיאה", widget: "file", required: false }
               - { name: "woodblock-hi", label: "תיבת עץ גבוהה", widget: "file", required: false }
               - { name: "woodblock-lo", label: "תיבת עץ נמוכה", widget: "file", required: false }

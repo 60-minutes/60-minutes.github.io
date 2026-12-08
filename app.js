@@ -254,7 +254,7 @@
   /* ---------------- home (students) ---------------- */
   const SIGNATURE = {
     beethoven(t) { Sound.perc("b5-motif1-long", { when: t, gain: 1, dur: 2.2, release: 0.5 }); },
-    samba(t) { Sound.perc("surdo", { when: t, gain: 1 }); Sound.perc("cowbell", { when: t + 0.12, rate: 1.12, gain: 0.6 }); Sound.perc("cowbell", { when: t + 0.24, rate: 0.84, gain: 0.6 }); },
+    samba(t) { Sound.perc("surdo", { when: t, gain: 1 }); Sound.perc("agogo-hi", { when: t + 0.12, gain: 0.7 }); Sound.perc("agogo-lo", { when: t + 0.24, gain: 0.7 }); },
     bumblebee(t) { [81, 80, 79, 78, 77, 76].forEach((n, i) => Sound.note("solo-vln", n, { when: t + i * 0.075, gain: 0.7, dur: 0.09 })); },
     takefive(t) { [63, 66, 70].forEach((n) => Sound.note("piano", n, { when: t, gain: 0.55, dur: 0.9, release: 0.4 })); Sound.note("piano", 39, { when: t, gain: 0.6, dur: 0.9, release: 0.4 }); Sound.perc("ride", { when: t, gain: 0.35 }); },
     pentatonic(t) { [72, 76, 79, 81].forEach((n, i) => Sound.note("vib", n, { when: t + i * 0.11, gain: 0.7 })); }
@@ -296,7 +296,7 @@
         <footer class="foot"><span>${esc(s.credit)}</span><a href="#/t">${esc(s.teacherLink)}</a></footer>
       </main>`;
     bindLogout(app);
-    Sound.preload(["perc:b5-motif1-long", "vc-spic", "solo-vln", "vib", "perc:surdo", "perc:cowbell", "perc:ride"]);
+    Sound.preload(["perc:b5-motif1-long", "vc-spic", "solo-vln", "vib", "perc:surdo", "perc:agogo-hi", "perc:agogo-lo", "perc:ride"]);
     $$(".strip button", app).forEach((b) => {
       b.addEventListener("pointerdown", () => {
         const g = b.dataset.g;
@@ -472,14 +472,14 @@
 
   /* ---------- 2. Samba groove lab ---------- */
   GAMES.samba = function (root) {
-    Sound.preload(["perc:surdo", "perc:surdo-soft", "perc:shaker", "perc:cowbell"]);
+    Sound.preload(["perc:surdo", "perc:engine", "perc:agogo-hi", "perc:agogo-lo"]);
     root.innerHTML = `
       <section class="panel">
         <h2>רובוט מול סמבה</h2>
         <p class="lead">הדליקו וכבו כל שכבה, שנו את המהירות ואת התנודה, ושמעו איך רובוט הופך לסמבה ברזילאית.</p>
         <div class="choice-grid" id="layers" style="grid-template-columns:1fr">
           <button class="choice on" type="button" data-l="surdo" aria-pressed="true"><b>1. סורדו (בס)</b><span>פעימה 1 רכה, פעימה 2 כבדה</span></button>
-          <button class="choice on" type="button" data-l="shaker" aria-pressed="true"><b>2. מנוע (גאנזה)</b><span>רצף חלקי 16: טא-קא-די-מי</span></button>
+          <button class="choice on" type="button" data-l="shaker" aria-pressed="true"><b>2. מנוע (גאנזה וקאישה)</b><span>רצף חלקי 16: טא-קא-די-מי</span></button>
           <button class="choice on" type="button" data-l="agogo" aria-pressed="true"><b>3. פעמון אגוגו (פרטידו אלטו)</b><span>מקצב סינקופטי בשני צלילים</span></button>
         </div>
         <div class="grid2" style="margin:18px 0">
@@ -487,7 +487,7 @@
             <input type="range" id="sw" min="0" max="100" value="85">
             <span class="ends"><span>רובוט</span><span>סמבה חיה</span></span></label>
           <label class="slider sub"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
-            <input type="range" id="bpm" min="70" max="150" value="110">
+            <input type="range" id="bpm" min="70" max="150" value="120">
             <span class="ends"><span>איטי לתרגול</span><span>קרנבל</span></span></label>
         </div>
         <div class="row" style="margin-bottom:16px">
@@ -521,6 +521,8 @@
 
     // Partido alto agogo over 2 bars of 2/4 (16 sixteenths): H = high bell, L = low bell
     const AGOGO = ["H", null, null, "L", null, null, "H", null, "L", null, "H", null, "L", null, "H", null];
+    // Same timing and accents as Lior's original groove lab: at 0% everything is straight and even,
+    // towards 100% the 2nd-4th sixteenths are pushed (0.28 / 0.455 / 0.705 of the beat) and "ta" + "mi" are accented hard.
     const loop = makeLoop((i, t) => {
       const beatDur = 60 / Number(bpm.value);
       const s = Number(sw.value) / 100;
@@ -528,12 +530,15 @@
       const offs = [0, 0.25 + 0.03 * s, 0.5 - 0.045 * s, 0.75 - 0.045 * s];
       const when = t + (offs[sub] - sub * 0.25) * beatDur;
       if (sub === 0) {
-        if (layers.surdo) Sound.perc(beat === 1 ? "surdo" : "surdo-soft", { when, gain: beat === 1 ? 1 : 0.55 });
+        if (layers.surdo) Sound.perc("surdo", { when, gain: beat === 1 ? 1 : 0.42 });
         atTime(when, () => beats.forEach((b, k) => b.classList.toggle("now", k === beat)));
       }
-      if (layers.shaker) Sound.perc("shaker", { when, gain: (sub === 0 || sub === 3) ? 0.3 + 0.35 * s : 0.3 - 0.12 * s, dur: beatDur * 0.24, release: 0.03 });
+      if (layers.shaker) {
+        const acc = (sub === 0 || sub === 3) ? 0.45 + 0.55 * s : 0.45 - 0.2 * s;
+        Sound.perc("engine", { when, gain: acc });
+      }
       const bell = AGOGO[i % 16];
-      if (layers.agogo && bell) Sound.perc("cowbell", { when, rate: bell === "H" ? 1.12 : 0.84, gain: 0.55 });
+      if (layers.agogo && bell) Sound.perc(bell === "H" ? "agogo-hi" : "agogo-lo", { when, gain: 0.7 });
       return beatDur / 4;
     });
     const btn = $("#toggle", root);
