@@ -426,4 +426,8 @@ details summary { color: var(--gold-soft); }
 .pd-stage span { font-size: 13px; color: #F2EEE6; }
 .pd-stage.pop { animation: countpop .35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .pd-stage.pop { animation: none; } }
-.pd-hand ellipse, .pd-hand rect { fill: #d9a77c; stroke: #9c6f4b; stroke-width: 1.2; }
+.pd-hand-out rect { fill: #7a4e2e; stroke: #7a4e2e; stroke-width: 4; }
+.pd-hand-in rect { fill: #e2b38a; }
+.pd-hand-line path { stroke: #a87650; stroke-width: 1.2; fill: none; stroke-linecap: round; }
+.pd-nail ellipse { fill: #f6dcc6; }
+.pd-hold { margin: 8px 0 0; text-align: center; font-weight: 700; color: var(--gold); }

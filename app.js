@@ -377,20 +377,24 @@
       return `<rect x="${(x - 7).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="14" height="8" rx="3" fill="#9a968e" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
     }).join("");
     const spot = (cx, cy, color, n, cls) => `<g class="pd-spot ${cls}"><circle cx="${cx}" cy="${cy}" r="21" fill="${color}"/><text x="${cx}" y="${cy + 8}" text-anchor="middle">${n}</text></g>`;
+    // left hand seen from above: palm under the frame, four fingers curled over the rim onto the head, thumb along the outside
+    const parts = [
+      '<rect x="-21" y="-2" width="44" height="38" rx="16"/>',
+      '<rect x="-20" y="-24" width="10" height="34" rx="5"/>', '<rect x="-9" y="-29" width="10" height="38" rx="5"/>',
+      '<rect x="2" y="-28" width="10" height="37" rx="5"/>', '<rect x="13" y="-22" width="9" height="31" rx="4.5"/>',
+      '<rect x="18" y="8" width="11" height="30" rx="5.5" transform="rotate(-50 23 23)"/>'
+    ].join("");
+    const handShape = `<g class="pd-hand-out">${parts}</g><g class="pd-hand-in">${parts}</g>
+      <g class="pd-hand-line"><path d="M-9.5 -6v10M1.5 -6v10M12.5 -4v9"/></g>
+      <g class="pd-nail"><ellipse cx="-15" cy="-19" rx="3" ry="2.6"/><ellipse cx="-4" cy="-24" rx="3" ry="2.6"/><ellipse cx="7" cy="-23" rx="3" ry="2.6"/><ellipse cx="17.5" cy="-17" rx="2.7" ry="2.4"/></g>`;
     return `<div class="pd-guide" aria-label="איפה מכים על הפנדרו">
       <svg viewBox="-12 -8 224 226" role="img">
-        <g class="pd-hand" transform="translate(44.6 170.9) rotate(38)">
-          <rect x="-24" y="2" width="9" height="30" rx="4.5" transform="rotate(25 -20 17)"/><rect x="-13" y="4" width="9" height="34" rx="4.5"/>
-          <rect x="-3" y="6" width="9" height="34" rx="4.5"/><rect x="7" y="4" width="8.5" height="30" rx="4.25"/>
-          <ellipse cx="2" cy="26" rx="22" ry="17"/>
-        </g>
         <circle cx="100" cy="100" r="94" fill="#2a2620" stroke="#E5A93C" stroke-width="3"/>${jingles}
         <circle cx="100" cy="100" r="78" fill="#F2EEE6"/>
         ${spot(102, 98, "#d8b623", 4, "s4")}${spot(138, 62, "#2e9d55", 2, "s2")}${spot(157, 100, "#2f6fd6", 1, "s1")}${spot(132, 136, "#E0263A", 3, "s3")}
-        <g class="pd-hand" transform="translate(44.6 170.9) rotate(38)" aria-label="יד שמאל אוחזת בתוף">
-          <rect x="-18" y="-24" width="11" height="40" rx="5.5" transform="rotate(12 -12 14)"/>
-        </g>
+        <g transform="translate(38 176) rotate(40)" aria-label="יד שמאל אוחזת במסגרת">${handShape}</g>
       </svg>
+      <p class="pd-hold">אחזו ביד שמאל</p>
       <ol class="pd-steps"><li><b>1</b> אגודל</li><li><b>2</b> קצות האצבעות</li><li><b>3</b> עקב כף היד</li><li><b>2</b> קצות האצבעות</li></ol>
     </div>`;
   }
