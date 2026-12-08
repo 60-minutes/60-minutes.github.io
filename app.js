@@ -561,7 +561,7 @@
 
   /* ---------- 1. Beethoven: emotion machine + motif counting ---------- */
   GAMES.beethoven = function (root) {
-    Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:b5-suspicion", "perc:b5-fight", "perc:b5-love", "perc:b5-run", "perc:b5-count1", "perc:b5-count2", "perc:b5-count5", "perc:b5-count8"]);
+    Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:b5-suspicion", "perc:b5-fight", "perc:b5-love", "perc:b5-run", "perc:b5-count1", "perc:b5-count2", "perc:b5-count3", "perc:b5-count4", "perc:b5-count5", "perc:b5-count6", "perc:b5-count7", "perc:b5-count8"]);
     root.innerHTML = `
       <section class="panel">
         <h2>שיחה ללא מילים</h2>
@@ -579,7 +579,7 @@
       </section>
       <section class="panel">
         <h2>אתגר ספירת המוטיב</h2>
-        <p class="lead">כל סיבוב משמיע קטע באורך אחר מתחילת היצירה. ספרו כמה פעמים המוטיב מופיע בשלמותו (שלושה צלילים קצרים ואחד ארוך), גם כשהוא עובר בין הכלים. אחר כך בחרו את המספר.</p>
+        <p class="lead">כל סיבוב משמיע קטע אחר מהיצירה, באורך אחר ומנקודת התחלה אחרת (תמיד מתחילת מוטיב). ספרו כמה פעמים המוטיב מופיע בשלמותו (שלושה צלילים קצרים ואחד ארוך), גם כשהוא עובר בין הכלים. אחר כך בחרו את המספר.</p>
         <button class="btn" type="button" id="count-start">${ICON.play}<span>התחילו אתגר הקשבה</span></button>
         <div class="guesses" id="guesses">
           ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<button class="btn ghost" type="button" data-n="${n}" disabled aria-label="${n} פעמים">${n}</button>`).join("")}
@@ -615,9 +615,11 @@
       clip("b5-run", Sound.now() + 0.05, { gain: 1 });
     });
 
-    // excerpts from the start of the movement that end only after a complete motif (checked against the score):
-    // bars 1-2, 1-5, 1-9 and 1-13
-    const COUNT = [{ n: 1, key: "b5-count1", len: 3.2 }, { n: 2, key: "b5-count2", len: 7.4 }, { n: 5, key: "b5-count5", len: 10.1 }, { n: 8, key: "b5-count8", len: 12.6 }];
+    // excerpts that start exactly where a motif starts (bar 1, bar 3 or bar 6) and end only after a complete motif
+    // (checked against the score): bars 1-2, 1-5, 6-9, 3-9, 1-9, 6-13, 3-13, 1-13
+    const COUNT = [{ n: 1, key: "b5-count1", len: 3.2 }, { n: 2, key: "b5-count2", len: 7.4 }, { n: 3, key: "b5-count3", len: 2.8 },
+      { n: 4, key: "b5-count4", len: 6.9 }, { n: 5, key: "b5-count5", len: 10.1 }, { n: 6, key: "b5-count6", len: 5.3 },
+      { n: 7, key: "b5-count7", len: 9.4 }, { n: 8, key: "b5-count8", len: 12.6 }];
     let target = 0, busy = false;
     const msg = $("#count-msg", root);
     const guessBtns = $$("#guesses button", root);
