@@ -388,7 +388,7 @@
 
   /* ---------- 1. Beethoven: emotion machine + motif counting ---------- */
   GAMES.beethoven = function (root) {
-    Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:b5-suspicion", "perc:b5-fight", "perc:b5-love", "perc:b5-run"]);
+    Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:b5-suspicion", "perc:b5-fight", "perc:b5-love", "perc:b5-run", "perc:b5-count1", "perc:b5-count2", "perc:b5-count5", "perc:b5-count8"]);
     root.innerHTML = `
       <section class="panel">
         <h2>שיחה ללא מילים</h2>
@@ -406,10 +406,10 @@
       </section>
       <section class="panel">
         <h2>אתגר ספירת המוטיב</h2>
-        <p class="lead">הקשיבו היטב וספרו כמה פעמים מופיע המוטיב. אחר כך בחרו את המספר.</p>
+        <p class="lead">כל סיבוב משמיע קטע באורך אחר מתחילת היצירה. ספרו כמה פעמים המוטיב מופיע בשלמותו (שלושה צלילים קצרים ואחד ארוך), גם כשהוא עובר בין הכלים. אחר כך בחרו את המספר.</p>
         <button class="btn" type="button" id="count-start">${ICON.play}<span>התחילו אתגר הקשבה</span></button>
         <div class="guesses" id="guesses">
-          ${[2, 3, 4, 5].map((n) => `<button class="btn ghost" type="button" data-n="${n}" disabled aria-label="${n} פעמים">${n}</button>`).join("")}
+          ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<button class="btn ghost" type="button" data-n="${n}" disabled aria-label="${n} פעמים">${n}</button>`).join("")}
         </div>
         <p class="status" id="count-msg">מוכנים? לחצו על "התחילו אתגר הקשבה".</p>
       </section>`;
@@ -442,22 +442,23 @@
       clip("b5-run", Sound.now() + 0.05, { gain: 1 });
     });
 
+    // excerpts from the start of the movement that end only after a complete motif (checked against the score):
+    // bars 1-2, 1-5, 1-9 and 1-13
+    const COUNT = [{ n: 1, key: "b5-count1", len: 3.2 }, { n: 2, key: "b5-count2", len: 7.4 }, { n: 5, key: "b5-count5", len: 10.1 }, { n: 8, key: "b5-count8", len: 12.6 }];
     let target = 0, busy = false;
     const msg = $("#count-msg", root);
     const guessBtns = $$("#guesses button", root);
     $("#count-start", root).addEventListener("click", () => {
       if (busy) return;
       busy = true;
-      target = 2 + rand(4);
+      const opts = COUNT.filter((c) => c.n !== target);
+      const round = opts[rand(opts.length)];
+      target = round.n;
       guessBtns.forEach((b) => { b.disabled = true; b.classList.remove("on"); });
       msg.className = "status"; msg.textContent = "מקשיבים... ספרו בשקט.";
-      let t = Sound.now() + 0.1;
       Sound.stopAll();
-      for (let r = 0; r < target; r++) {
-        clip(rand(2) ? "b5-motif1" : "b5-motif2", t, { gain: 0.95, dots: true, len: 1.2 });
-        t += 1.45 + Math.random() * 0.6;
-      }
-      light(t, -1);
+      const t = Sound.now() + 0.1 + round.len;
+      Sound.perc(round.key, { when: Sound.now() + 0.1, gain: 1 });
       atTime(t, () => { busy = false; guessBtns.forEach((b) => (b.disabled = false)); msg.textContent = "כמה פעמים שמעתם את המוטיב?"; });
     });
     guessBtns.forEach((b) => b.addEventListener("click", () => {

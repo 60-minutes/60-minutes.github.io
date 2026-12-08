@@ -87,6 +87,10 @@ window.SAMPLES = {
   "81": "sounds/piano-81.mp3"
  },
  "perc": {
+  "b5-count1": "sounds/b5-count1.mp3",
+  "b5-count2": "sounds/b5-count2.mp3",
+  "b5-count5": "sounds/b5-count5.mp3",
+  "b5-count8": "sounds/b5-count8.mp3",
   "b5-motif1": "sounds/b5-motif1.mp3",
   "b5-motif1-long": "sounds/b5-motif1-long.mp3",
   "b5-motif2": "sounds/b5-motif2.mp3",
