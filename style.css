@@ -406,3 +406,10 @@ details summary { color: var(--gold-soft); }
 .video-frame.local { max-width: 520px; }
 .video-frame.local video { display: block; width: 100%; height: auto; }
 .credit-line { margin: 10px 0 0; font-size: 13px; color: var(--text-dim); text-align: center; }
+/* samba competition */
+.race { margin-top: 12px; display: grid; gap: 10px; }
+.race-stage { display: flex; align-items: baseline; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 12px; border-radius: 14px; border: 1px solid rgba(229, 169, 60, .55); background: var(--glass); }
+.race-stage .n { font-size: 30px; font-weight: 800; color: var(--gold); }
+.race-stage .b { font-size: 16px; color: var(--text-dim); }
+.race-stage.pop { animation: countpop .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .race-stage.pop { animation: none; } }

@@ -511,7 +511,7 @@
             <input type="range" id="sw" min="0" max="100" value="85">
             <span class="ends"><span>רובוט</span><span>סמבה חיה</span></span></label>
           <label class="slider sub"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
-            <input type="range" id="bpm" min="70" max="150" value="107">
+            <input type="range" id="bpm" min="70" max="200" value="107">
             <span class="ends"><span>איטי לתרגול</span><span>קרנבל</span></span></label>
         </div>
         <div class="row" style="margin-bottom:16px">
@@ -523,6 +523,10 @@
           <div class="beat acc"><span class="n" dir="ltr">2!</span><span class="w">כבד</span></div>
         </div>
         <button class="btn big" type="button" id="toggle">${ICON.play}<span>הפעילו את הבטריה</span></button>
+        <div class="race">
+          <button class="btn big ghost" type="button" id="race">תחרות: כל 10 שניות מהר יותר</button>
+          <div class="race-stage" id="race-stage" aria-live="polite" hidden></div>
+        </div>
       </section>`;
 
     const layers = { surdo: true, shaker: true, agogo: true, harmony: true };
@@ -576,10 +580,33 @@
       return beatDur / 4;
     });
     const btn = $("#toggle", root);
+    // competition: starts the batteria, and every 10 seconds the tempo goes up by 5 BPM and the stage number goes up
+    const raceBtn = $("#race", root), stageBox = $("#race-stage", root);
+    let raceTimer = null, stage = 0;
+    function showStage() { stageBox.hidden = false; stageBox.innerHTML = `<span class="n">שלב ${stage}</span><span class="b"><bdi>${bpm.value} BPM</bdi></span>`; stageBox.classList.remove("pop"); void stageBox.offsetWidth; stageBox.classList.add("pop"); }
+    function stopRace(keepStage) {
+      clearInterval(raceTimer); raceTimer = null;
+      raceBtn.textContent = "תחרות: כל 10 שניות מהר יותר";
+      if (!keepStage) stageBox.hidden = true;
+    }
+    function stopAll() { loop.stop(); beats.forEach((b) => b.classList.remove("now")); btn.innerHTML = `${ICON.play}<span>הפעילו את הבטריה</span>`; }
     btn.addEventListener("click", () => {
-      if (loop.running) { loop.stop(); beats.forEach((b) => b.classList.remove("now")); btn.innerHTML = `${ICON.play}<span>הפעילו את הבטריה</span>`; }
+      if (loop.running) { stopAll(); if (raceTimer) stopRace(true); }
       else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הבטריה</span>`; }
     });
+    raceBtn.addEventListener("click", () => {
+      if (raceTimer) { stopRace(true); stopAll(); return; }
+      stage = 1; showStage();
+      if (!loop.running) { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הבטריה</span>`; }
+      raceBtn.textContent = "עצירת התחרות";
+      raceTimer = setInterval(() => {
+        if (!loop.running) { stopRace(true); return; }
+        const next = Math.min(Number(bpm.max), Number(bpm.value) + 5);
+        bpm.value = next; labels(); stage++; showStage();
+        if (next >= Number(bpm.max)) { stopRace(true); stageBox.innerHTML += `<span class="b">הגעתם למהירות הכי גבוהה!</span>`; }
+      }, 10000);
+    });
+    return () => clearInterval(raceTimer);
   };
 
   /* ---------- 3. Flight of the bumblebee ---------- */
