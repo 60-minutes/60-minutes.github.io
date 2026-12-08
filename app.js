@@ -110,6 +110,15 @@
       const vol = o.gain == null ? 1 : o.gain;
       if (o.attack) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + o.attack); }
       else g.gain.value = vol;
+      // trem = the vibraphone's motor: the recording's own volume gently pulsing (no oscillator)
+      if (o.trem && o.dur && o.dur > 0.4) {
+        const len = o.dur - 0.12, n = 96, curve = new Float32Array(n);
+        for (let k = 0; k < n; k++) {
+          const x = k / (n - 1), depth = o.trem.depth * Math.min(1, x * 3);
+          curve[k] = vol * (1 - depth * (0.5 + 0.5 * Math.sin(2 * Math.PI * o.trem.rate * x * len)));
+        }
+        g.gain.setValueCurveAtTime(curve, t + 0.1, len - 0.02);
+      }
       src.connect(g);
       g.connect(master);
       src.start(t, o.offset || 0);
@@ -1096,6 +1105,32 @@
         Sound.note("clar", n, { when: on, gain: len >= 2 ? 0.8 : 0.7, dur, release: 0.12 });
       });
     }
+    // Mission Impossible, bars 1-14. Per bar: [beat in the bar, note, length in beats]
+    const MI_LH = (a, b) => [[0, 55, 1.35], [1.5, 55, 1.4], [3, a, 0.75], [4, b, 0.75]];
+    const MI_A = MI_LH(58, 60), MI_B = MI_LH(53, 54);
+    const miHead = (n) => [[0, 82, 0.45], [0.5, 79, 0.45], [1, n, 3.85]];
+    const miTail = (n) => [[0, 70, 0.45], [0.5, 67, 0.45], [1, n, 3.85]];
+    const MI_RH = [[], [], [], [],
+      miHead(74), miHead(73), miHead(72), [[0, 70, 0.35], [0.5, 72, 0.35]],
+      [[0, 79, 1.35], [1.5, 79, 1.4], [3, 82, 0.75], [4, 84, 0.75]], [[0, 79, 1.35], [1.5, 79, 1.4], [3, 77, 0.75], [4, 78, 0.75]],
+      miTail(78), miTail(77), miTail(76), [[0, 75, 0.35], [0.5, 74, 0.35]]];
+    function miBeat(cb, t, bd) {
+      const bar = Math.floor(cb / 5), beat = cb % 5;
+      const play = (notes, hand) => notes.forEach(([pos, n, len]) => {
+        if (pos < beat || pos >= beat + 1) return;
+        const when = t + (pos - beat) * bd;
+        if (hand === "lh") { Sound.note("piano", n, { when, gain: pos === 0 ? 0.55 : 0.45, dur: len * bd, release: 0.07 }); return; }
+        // right hand on vibraphone, with the feel of the film recording Lior sent: dead straight on the grid,
+        // the two pickup eighths lighter and joined into the long note, the long note struck harder and left
+        // ringing under the pedal for its full length with a slow motor pulse, the short notes damped at once.
+        if (len >= 3) Sound.note("vib", n, { when, gain: 0.9, dur: len * bd, release: 0.5, trem: { rate: 4.5, depth: 0.3 } });
+        else if (len >= 0.7) Sound.note("vib", n, { when, gain: pos === 0 ? 0.8 : 0.72, dur: len * bd, release: 0.12 });
+        else if (MI_RH[bar].length > 2) Sound.note("vib", n, { when, gain: 0.62, dur: 0.5 * bd + 0.15, release: 0.2 }); // pickup: rings into the long note
+        else Sound.note("vib", n, { when, gain: 0.75, dur: len * bd, release: 0.05 }); // the two short closing notes
+      });
+      play(bar % 2 ? MI_B : MI_A, "lh");
+      play(MI_RH[bar], "rh");
+    }
     const countBox = $("#countin", root);
     const loop = makeLoop((j, t) => {
       const bd = 60 / Number(bpm.value);
@@ -1120,6 +1155,12 @@
         if (beat === 1 || beat === 3) Sound.perc("ride", { when: t + bd * 2 / 3, gain: 0.13 });
         if (acc) Sound.perc("surdo-soft", { when: t, gain: 0.45 });
         phraseBeat((bar % 4) * 5 + beat, t, bd);
+      } else if (mode === "tension" && meter === 5) {
+        // Mission Impossible in 5/4 (Lior's score, piano arr. Derek Feng), bars 1-14 in a loop, both hands as written
+        miBeat((bar % 14) * 5 + beat, t, bd);
+        // a crisp click on every beat (the shaker swells in late and made the melody sound early)
+        Sound.perc("ride", { when: t, gain: acc ? 0.26 : 0.18 });
+        if (acc) Sound.perc("surdo-soft", { when: t, gain: 0.4 });
       } else if (mode === "tension") {
         const line = meter === 5 ? [55, 55, 58, 60, 55] : meter === 4 ? [55, 58, 60, 58] : [55, 58, 60];
         Sound.note("vln-pizz", line[beat], { when: t, gain: acc ? 0.75 : 0.45 });
