@@ -89,6 +89,9 @@ window.SAMPLES = {
  },
  "perc": {
   "engine": "sounds/engine-tick.mp3",
+  "pandeiro-thumb": "sounds/pandeiro-thumb.mp3",
+  "pandeiro-tips": "sounds/pandeiro-tips.mp3",
+  "pandeiro-heel": "sounds/pandeiro-heel.mp3",
   "agogo-hi": "sounds/agogo-hi.mp3",
   "agogo-lo": "sounds/agogo-lo.mp3",
   "b5-count1": "sounds/b5-count1.mp3",

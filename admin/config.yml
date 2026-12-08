@@ -70,7 +70,7 @@ collections:
                 fields:
                   - { name: "surdo", label: "סורדו (בס)", widget: "number", value_type: "int", min: 0, max: 300, default: 100, required: false }
                   - { name: "bass", label: "בס מרימבה (בהרמוניה)", widget: "number", value_type: "int", min: 0, max: 300, default: 100, required: false }
-                  - { name: "engine", label: "מנוע", widget: "number", value_type: "int", min: 0, max: 150, default: 100, required: false }
+                  - { name: "engine", label: "פנדרו", widget: "number", value_type: "int", min: 0, max: 150, default: 100, required: false }
                   - { name: "agogo", label: "אגוגו", widget: "number", value_type: "int", min: 0, max: 150, default: 100, required: false }
                   - { name: "harmony", label: "אקורדים בהרמוניה", widget: "number", value_type: "int", min: 0, max: 150, default: 100, required: false }
               - { name: "aboutComposer", label: "על המלחין / המסורת", widget: "text" }
@@ -108,6 +108,9 @@ collections:
               - { name: "shaker", label: "רעשן (גאנזה)", widget: "file", required: false }
               - { name: "cowbell", label: "פעמון אגוגו (הגובה משתנה אוטומטית)", widget: "file", required: false }
               - { name: "engine", label: "סמבה: צליל המנוע (מכה קצרה וחדה)", widget: "file", required: false }
+              - { name: "pandeiro-thumb", label: "סמבה: פנדרו - אגודל (1)", widget: "file", required: false }
+              - { name: "pandeiro-tips", label: "סמבה: פנדרו - קצות האצבעות (2)", widget: "file", required: false }
+              - { name: "pandeiro-heel", label: "סמבה: פנדרו - עקב כף היד (3)", widget: "file", required: false }
               - { name: "agogo-hi", label: "סמבה: אגוגו גבוה", widget: "file", required: false }
               - { name: "agogo-lo", label: "סמבה: אגוגו נמוך", widget: "file", required: false }
               - { name: "claves", label: "קלאבס / מחיאה", widget: "file", required: false }

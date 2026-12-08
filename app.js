@@ -640,7 +640,9 @@
   };
 
   /* ---------- 2. Samba groove lab ---------- */
-  const MIX_LAYERS = [["surdo", "סורדו", 300], ["bass", "בס מרימבה", 300], ["engine", "מנוע", 150], ["agogo", "אגוגו", 150], ["harmony", "אקורדים", 150]];
+  // the batteria pandeiro (mixer key stays "engine" so saved mixes keep working): recorded strokes from Ricardo Perez's video
+  const PANDEIRO_HIT = ["pandeiro-thumb", "pandeiro-tips", "pandeiro-heel", "pandeiro-tips"];
+  const MIX_LAYERS = [["surdo", "סורדו", 300], ["bass", "בס מרימבה", 300], ["engine", "פנדרו", 150], ["agogo", "אגוגו", 150], ["harmony", "אקורדים", 150]];
   const MIX_KEYS = MIX_LAYERS.map((l) => l[0]);
   // Saves the samba mix straight into content/data.json on GitHub, with the token the admin panel (Sveltia CMS)
   // keeps in this browser after "Sign In with Token". No server: the browser talks to the GitHub API directly.
@@ -666,14 +668,14 @@
     if (!put.ok) throw new Error("put");
   }
   GAMES.samba = function (root, u, teacher) {
-    Sound.preload(["perc:surdo-orig-1", "perc:surdo-orig-2", "perc:engine", "perc:agogo-hi", "perc:agogo-lo", "mar"]);
+    Sound.preload(["perc:surdo-orig-1", "perc:surdo-orig-2", "perc:pandeiro-thumb", "perc:pandeiro-tips", "perc:pandeiro-heel", "perc:agogo-hi", "perc:agogo-lo", "mar"]);
     root.innerHTML = `
       <section class="panel">
         <h2>רובוט מול סמבה</h2>
         <p class="lead">הדליקו וכבו כל שכבה, שנו את המהירות ואת התנודה, ושמעו איך רובוט הופך לסמבה ברזילאית.</p>
         <div class="choice-grid" id="layers" style="grid-template-columns:1fr">
           <button class="choice on" type="button" data-l="surdo" aria-pressed="true"><b>1. סורדו (בס)</b><span>פעימה 1 רכה, פעימה 2 כבדה</span></button>
-          <button class="choice on" type="button" data-l="shaker" aria-pressed="true"><b>2. מנוע (גאנזה וקאישה)</b><span>רצף חלקי 16: טא-קא-די-מי</span></button>
+          <button class="choice on" type="button" data-l="shaker" aria-pressed="true"><b>2. פנדרו</b><span>אגודל, אצבעות, עקב, אצבעות (1-2-3-2)</span></button>
           <button class="choice on" type="button" data-l="agogo" aria-pressed="true"><b>3. פעמון אגוגו (פרטידו אלטו)</b><span>מקצב סינקופטי בשני צלילים</span></button>
           <button class="choice on" type="button" data-l="harmony" aria-pressed="true"><b>4. הרמוניה</b><span>מרימבה: בס ואקורדים במקצב של גיטרת סמבה</span></button>
         </div>
@@ -767,7 +769,7 @@
       }
       if (layers.shaker) {
         const acc = (sub === 0 || sub === 3) ? 0.45 + 0.55 * s : 0.45 - 0.2 * s;
-        Sound.perc("engine", { when, gain: acc * g("engine") });
+        Sound.perc(PANDEIRO_HIT[sub], { when, gain: acc * g("engine") });
       }
       const bell = AGOGO[i % 16];
       if (layers.agogo && bell) Sound.perc(bell === "H" ? "agogo-hi" : "agogo-lo", { when, gain: 0.7 * g("agogo") });
