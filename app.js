@@ -561,7 +561,7 @@
 
   /* ---------- 1. Beethoven: emotion machine + motif counting ---------- */
   GAMES.beethoven = function (root) {
-    Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:b5-suspicion", "perc:b5-fight", "perc:b5-love", "perc:b5-run", "perc:b5-count1", "perc:b5-count2", "perc:b5-count3", "perc:b5-count4", "perc:b5-count5", "perc:b5-count6", "perc:b5-count7", "perc:b5-count8"]);
+    Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:b5-suspicion", "perc:b5-fight", "perc:b5-love", "perc:b5-run", "perc:b5-count1", "perc:b5-count2", "perc:b5-count3", "perc:b5-count4", "perc:b5-count5", "perc:b5-count6", "perc:b5-count7", "perc:b5-count8", "perc:b5-count1b", "perc:b5-count3b"]);
     root.innerHTML = `
       <section class="panel">
         <h2>שיחה ללא מילים</h2>
@@ -616,19 +616,21 @@
     });
 
     // excerpts that start exactly where a motif starts (bar 1, bar 3 or bar 6) and end only after a complete motif
-    // (checked against the score): bars 1-2, 1-5, 6-9, 3-9, 1-9, 6-13, 3-13, 1-13
+    // (checked against the score): bars 1-2, 1-5, 6-9, 3-9, 1-9, 6-13, 3-13, 1-13 (+ 3-5 and 10-13 below)
     const COUNT = [{ n: 1, key: "b5-count1", len: 3.2 }, { n: 2, key: "b5-count2", len: 7.4 }, { n: 3, key: "b5-count3", len: 2.8 },
       { n: 4, key: "b5-count4", len: 6.9 }, { n: 5, key: "b5-count5", len: 10.1 }, { n: 6, key: "b5-count6", len: 5.3 },
-      { n: 7, key: "b5-count7", len: 9.4 }, { n: 8, key: "b5-count8", len: 12.6 }];
-    let target = 0, busy = false;
+      { n: 7, key: "b5-count7", len: 9.4 }, { n: 8, key: "b5-count8", len: 12.6 },
+      // more starting points: bars 3-5 (the 2nd motif alone) and bars 10-13
+      { n: 1, key: "b5-count1b", len: 4.2 }, { n: 3, key: "b5-count3b", len: 2.2 }];
+    let target = 0, busy = false, lastKey = "";
     const msg = $("#count-msg", root);
     const guessBtns = $$("#guesses button", root);
     $("#count-start", root).addEventListener("click", () => {
       if (busy) return;
       busy = true;
-      const opts = COUNT.filter((c) => c.n !== target);
+      const opts = COUNT.filter((c) => c.key !== lastKey);
       const round = opts[rand(opts.length)];
-      target = round.n;
+      target = round.n; lastKey = round.key;
       guessBtns.forEach((b) => { b.disabled = true; b.classList.remove("on"); });
       msg.className = "status"; msg.textContent = "מקשיבים... ספרו בשקט.";
       Sound.stopAll();

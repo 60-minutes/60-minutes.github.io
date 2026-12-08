@@ -102,6 +102,8 @@ window.SAMPLES = {
   "b5-count6": "sounds/b5-count6.mp3",
   "b5-count7": "sounds/b5-count7.mp3",
   "b5-count8": "sounds/b5-count8.mp3",
+  "b5-count1b": "sounds/b5-count1b.mp3",
+  "b5-count3b": "sounds/b5-count3b.mp3",
   "b5-motif1": "sounds/b5-motif1.mp3",
   "b5-motif1-long": "sounds/b5-motif1-long.mp3",
   "b5-motif2": "sounds/b5-motif2.mp3",
