@@ -1434,6 +1434,7 @@
           <p class="status" id="b-msg" style="margin-bottom:12px"></p>
           <div class="bingo" id="board"></div>
         </section>
+        ${teacher ? "" : `<p class="foot-note">מורים: השאלות להקראה נמצאות בבינגו של <a href="#/t/bingo">פאנל המורה</a>.</p>`}
         ${teacher ? `<p><a class="btn ghost" href="${esc(s.printFile)}" target="_blank" rel="noopener">${esc(s.printLabel)}</a></p>` : ""}
         <footer class="foot"><span>${esc(s.credit)}</span></footer>
       </main>`;
