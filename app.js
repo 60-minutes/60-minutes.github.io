@@ -646,7 +646,7 @@
   /* ---------- 2. Samba groove lab ---------- */
   // the batteria pandeiro (mixer key stays "engine" so saved mixes keep working): recorded strokes from Ricardo Perez's video
   const PANDEIRO_HIT = ["pandeiro-thumb", "pandeiro-tips", "pandeiro-heel", "pandeiro-tips"];
-  const MIX_LAYERS = [["surdo", "סורדו", 300], ["bass", "בס מרימבה", 300], ["engine", "פנדרו", 150], ["agogo", "אגוגו", 150], ["harmony", "אקורדים", 150]];
+  const MIX_LAYERS = [["surdo", "סורדו", 300], ["bass", "יד שמאל (בס)", 300], ["engine", "פנדרו", 150], ["agogo", "אגוגו", 150], ["harmony", "יד ימין (אקורדים)", 150]];
   const MIX_KEYS = MIX_LAYERS.map((l) => l[0]);
   // Saves the samba mix straight into content/data.json on GitHub, with the token the admin panel (Sveltia CMS)
   // keeps in this browser after "Sign In with Token". No server: the browser talks to the GitHub API directly.
@@ -672,7 +672,7 @@
     if (!put.ok) throw new Error("put");
   }
   GAMES.samba = function (root, u, teacher) {
-    Sound.preload(["perc:surdo-orig-1", "perc:surdo-orig-2", "perc:pandeiro-thumb", "perc:pandeiro-tips", "perc:pandeiro-heel", "perc:agogo-hi", "perc:agogo-lo", "mar"]);
+    Sound.preload(["perc:surdo-orig-1", "perc:surdo-orig-2", "perc:pandeiro-thumb", "perc:pandeiro-tips", "perc:pandeiro-heel", "perc:agogo-hi", "perc:agogo-lo", "piano"]);
     root.innerHTML = `
       <section class="panel">
         <h2>רובוט מול סמבה</h2>
@@ -681,7 +681,7 @@
           <button class="choice on" type="button" data-l="surdo" aria-pressed="true"><b>1. סורדו (בס)</b><span>פעימה 1 רכה, פעימה 2 כבדה</span></button>
           <button class="choice on" type="button" data-l="shaker" aria-pressed="true"><b>2. פנדרו</b><span>אגודל, אצבעות, עקב, אצבעות (1-2-3-2)</span></button>
           <button class="choice on" type="button" data-l="agogo" aria-pressed="true"><b>3. פעמון אגוגו (פרטידו אלטו)</b><span>מקצב סינקופטי בשני צלילים</span></button>
-          <button class="choice on" type="button" data-l="harmony" aria-pressed="true"><b>4. הרמוניה</b><span>מרימבה: בס ואקורדים במקצב של גיטרת סמבה</span></button>
+          <button class="choice on" type="button" data-l="harmony" aria-pressed="true"><b>4. הרמוניה</b><span>פסנתר: יד שמאל בס, יד ימין אקורדים במקצב של גיטרת סמבה</span></button>
         </div>
         <details class="mixer" style="margin-top:14px">
           <summary class="btn ghost">מיקסר</summary>
@@ -694,7 +694,7 @@
         </details>
         <div class="grid2" style="margin:18px 0">
           <label class="slider sub"><span class="top">תנודה (Suingue) <span class="val" id="sw-val"></span></span>
-            <input type="range" id="sw" min="0" max="100" value="85">
+            <input type="range" id="sw" min="0" max="100" value="100">
             <span class="ends"><span>רובוט</span><span>סמבה חיה</span></span></label>
           <label class="slider sub"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
             <input type="range" id="bpm" min="70" max="150" value="107">
@@ -702,7 +702,7 @@
         </div>
         <div class="row" style="margin-bottom:16px">
           <button class="btn ghost" type="button" id="robot">רובוט (0%)</button>
-          <button class="btn ghost" type="button" id="groove">סמבה (90%)</button>
+          <button class="btn ghost" type="button" id="groove">סמבה (100%)</button>
         </div>
         <div class="beats" aria-hidden="true" style="margin-bottom:16px">
           <div class="beat"><span class="n">1</span><span class="w">רך</span></div>
@@ -749,7 +749,7 @@
     }
     sw.addEventListener("input", labels); bpm.addEventListener("input", labels); labels();
     $("#robot", root).addEventListener("click", () => { sw.value = 0; labels(); });
-    $("#groove", root).addEventListener("click", () => { sw.value = 90; labels(); });
+    $("#groove", root).addEventListener("click", () => { sw.value = 100; labels(); });
     $$("#layers .choice", root).forEach((b) => b.addEventListener("click", () => {
       layers[b.dataset.l] = !layers[b.dataset.l];
       b.classList.toggle("on", layers[b.dataset.l]);
@@ -783,8 +783,14 @@
       // two chords, 8 beats each, as in the video: G7(b9) with the bass on B and F, then Bbm6 with the bass on Bb and F
       const h = i % 16, ch = Math.floor(i / 32) % 2 ? HCH[1] : HCH[0];
       if (layers.harmony) {
-        if (h % 4 === 0) Sound.note("mar", h < 8 ? ch.bass[0] : ch.bass[1], { when, gain: 0.85 * g("bass") });
-        if (HARM.includes(h)) ch.notes.forEach((n) => Sound.note("mar", n, { when, gain: 0.42 * g("harmony"), dur: beatDur * 0.45, release: 0.08 }));
+        // piano: left hand bass a little detached on every beat; right hand chords short or long like the guitar in
+        // Lior's recording - a chord with the next one 2 sixteenths away is short and choked, before a 3-sixteenth gap it rings on
+        if (h % 4 === 0) Sound.note("piano", h < 8 ? ch.bass[0] : ch.bass[1], { when, gain: 0.8 * g("bass"), dur: beatDur * 0.8, release: 0.06 });
+        if (HARM.includes(h)) {
+          const gap = (HARM[(HARM.indexOf(h) + 1) % HARM.length] - h + 16) % 16;
+          const d = gap <= 2 ? beatDur * 0.2 : gap * beatDur / 4 * 0.95;
+          ch.notes.forEach((n) => Sound.note("piano", n, { when, gain: 0.3 * g("harmony"), dur: d, release: 0.05 }));
+        }
       }
       return beatDur / 4;
     });
