@@ -479,6 +479,23 @@
       light(-1);
     }
     rv.addEventListener("ended", () => stopRace(true));
+    // samba backing (the batteria from this page, baked in sync with every tempo stage) - on by default
+    const RACE_SRC = { on: "uploads/pandeiro2-race-samba.mp4", off: "uploads/pandeiro2-race.mp4" };
+    const backBtn = $("#pd-backing", root);
+    let backing = true;
+    backBtn.addEventListener("click", () => {
+      backing = !backing;
+      backBtn.classList.toggle("on", backing); backBtn.setAttribute("aria-pressed", backing);
+      backBtn.textContent = `ליווי סמבה בתחרות: ${backing ? "פועל" : "כבוי"}`;
+      const want = backing ? RACE_SRC.on : RACE_SRC.off;
+      if (rv.getAttribute("src") === want) return;
+      const t = rv.currentTime, playing = racing && !rv.paused;
+      rv.setAttribute("src", want);
+      if (racing) {
+        rv.addEventListener("loadedmetadata", () => { rv.currentTime = t; if (playing) rv.play().catch(() => {}); }, { once: true });
+        rv.load();
+      }
+    });
     raceBtn.addEventListener("click", () => {
       if (racing) { stopRace(); return; }
       v.pause(); v.hidden = true; rv.hidden = false;
@@ -493,8 +510,9 @@
   function videoSection(u) {
     if (!u.videoUrl) return "";
     if (u.videoUrl === PANDEIRO_VIDEO) return `<section class="panel video-panel"><h2>${esc(u.videoTitle || "סרטון")}</h2>${u.videoText ? `<p class="lead">${esc(u.videoText)}</p>` : ""}
-      <div class="pd-wrap">${videoEmbed(u.videoUrl).replace('<video', '<div class="pd-stage" hidden></div><video class="pd-race-video" hidden playsinline preload="none" poster="uploads/pandeiro2-poster.jpg" src="uploads/pandeiro2-race.mp4"></video><video')}${pandeiroGuide()}</div>
+      <div class="pd-wrap">${videoEmbed(u.videoUrl).replace('<video', '<div class="pd-stage" hidden></div><video class="pd-race-video" hidden playsinline preload="none" poster="uploads/pandeiro2-poster.jpg" src="uploads/pandeiro2-race-samba.mp4"></video><video')}${pandeiroGuide()}</div>
       <div class="row stretch" style="margin-top:14px"><button class="btn big" type="button" id="pd-race">${ICON.play}<span>תחרות: כל 10 שניות מהר יותר</span></button></div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost on" type="button" id="pd-backing" aria-pressed="true">ליווי סמבה בתחרות: פועל</button></div>
       ${u.videoCredit ? `<p class="credit-line">${bidi(u.videoCredit)}</p>` : ""}</section>`;
     return `<section class="panel video-panel"><h2>${esc(u.videoTitle || "סרטון")}</h2>${u.videoText ? `<p class="lead">${esc(u.videoText)}</p>` : ""}
       ${(() => { const e = videoEmbed(u.videoUrl); return e
