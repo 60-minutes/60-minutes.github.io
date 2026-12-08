@@ -354,6 +354,21 @@
     return `<li>${esc(text)}</li>`;
   }
 
+  // a video section (Facebook or YouTube), embedded with the platform's own player, plus a link that always works
+  function videoEmbed(url) {
+    const u = String(url || "").trim();
+    let m = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+    if (m) return `<div class="video-frame wide"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}" title="סרטון" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+    if (/facebook\.com|fb\.watch/.test(u)) return `<div class="video-frame tall"><iframe src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false&width=360" title="סרטון" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
+    return "";
+  }
+  function videoSection(u) {
+    if (!u.videoUrl) return "";
+    return `<section class="panel video-panel"><h2>${esc(u.videoTitle || "סרטון")}</h2>${u.videoText ? `<p class="lead">${esc(u.videoText)}</p>` : ""}
+      ${videoEmbed(u.videoUrl)}
+      <p style="margin-top:12px"><a class="btn ghost" href="${esc(u.videoUrl)}" target="_blank" rel="noopener">הסרטון לא מופיע? לצפייה ישירות</a></p></section>`;
+  }
+
   function renderUnit(app, u, teacher) {
     const back = teacher ? "#/t" : "#/";
     const info = teacher ? `
@@ -374,6 +389,7 @@
         ${u.liveAudio ? `<section class="panel audio-row"><h2>${esc(DATA.site.listenTitle || "האזנה ליצירה")}</h2><audio controls preload="none" src="${esc(u.liveAudio)}" style="width:100%"></audio></section>` : ""}
         ${info}
         <div id="game"></div>
+        ${videoSection(u)}
         <footer class="foot"><span>${esc(DATA.site.credit)}</span>${teacher ? "" : `<a href="#/">כל התחנות</a>`}</footer>
       </main>`;
     bindLogout(app);
@@ -472,7 +488,7 @@
 
   /* ---------- 2. Samba groove lab ---------- */
   GAMES.samba = function (root) {
-    Sound.preload(["perc:surdo", "perc:engine", "perc:agogo-hi", "perc:agogo-lo", "piano"]);
+    Sound.preload(["perc:surdo", "perc:engine", "perc:agogo-hi", "perc:agogo-lo", "mar"]);
     root.innerHTML = `
       <section class="panel">
         <h2>רובוט מול סמבה</h2>
@@ -481,7 +497,7 @@
           <button class="choice on" type="button" data-l="surdo" aria-pressed="true"><b>1. סורדו (בס)</b><span>פעימה 1 רכה, פעימה 2 כבדה</span></button>
           <button class="choice on" type="button" data-l="shaker" aria-pressed="true"><b>2. מנוע (גאנזה וקאישה)</b><span>רצף חלקי 16: טא-קא-די-מי</span></button>
           <button class="choice on" type="button" data-l="agogo" aria-pressed="true"><b>3. פעמון אגוגו (פרטידו אלטו)</b><span>מקצב סינקופטי בשני צלילים</span></button>
-          <button class="choice on" type="button" data-l="harmony" aria-pressed="true"><b>4. הרמוניה</b><span>אקורד ובס במקצב של גיטרת סמבה</span></button>
+          <button class="choice on" type="button" data-l="harmony" aria-pressed="true"><b>4. הרמוניה</b><span>מרימבה: בס ואקורדים במקצב של גיטרת סמבה</span></button>
         </div>
         <div class="grid2" style="margin:18px 0">
           <label class="slider sub"><span class="top">תנודה (Suingue) <span class="val" id="sw-val"></span></span>
@@ -522,6 +538,7 @@
 
     // Partido alto agogo over 2 bars of 2/4 (16 sixteenths): H = high bell, L = low bell
     const HARM = [1, 4, 6, 8, 10, 13, 15];
+    const HCH = [{ bass: [47, 41], notes: [62, 65, 68, 71] }, { bass: [46, 41], notes: [61, 65, 67, 70] }];
     const AGOGO = ["H", null, null, "L", null, null, "H", null, "L", null, "H", null, "L", null, "H", null];
     // Same timing and accents as Lior's original groove lab: at 0% everything is straight and even,
     // towards 100% the 2nd-4th sixteenths are pushed (0.28 / 0.455 / 0.705 of the beat) and "ta" + "mi" are accented hard.
@@ -543,10 +560,11 @@
       if (layers.agogo && bell) Sound.perc(bell === "H" ? "agogo-hi" : "agogo-lo", { when, gain: 0.7 });
       // harmony: samba guitar pattern over 4 beats (16 sixteenths). Thumb (bass) on every beat,
       // chord on sixteenths 2 | 1,3 | 1,3 | 2,4 of each beat
-      const h = i % 16;
+      // two chords, 8 beats each, as in the video: G7(b9) with the bass on B and F, then Bbm6 with the bass on Bb and F
+      const h = i % 16, ch = Math.floor(i / 32) % 2 ? HCH[1] : HCH[0];
       if (layers.harmony) {
-        if (h % 4 === 0) Sound.note("piano", 43, { when, gain: 0.6, dur: beatDur * 0.8, release: 0.1 });
-        if (HARM.includes(h)) [62, 69, 71].forEach((n) => Sound.note("piano", n, { when, gain: 0.32, dur: beatDur * 0.2, release: 0.06 }));
+        if (h % 4 === 0) Sound.note("mar", h < 8 ? ch.bass[0] : ch.bass[1], { when, gain: 0.85 });
+        if (HARM.includes(h)) ch.notes.forEach((n) => Sound.note("mar", n, { when, gain: 0.42, dur: beatDur * 0.45, release: 0.08 }));
       }
       return beatDur / 4;
     });

@@ -32,6 +32,7 @@ window.SAMPLES = {
  },
  "clar": {"58": "sounds/clar-58.mp3", "62": "sounds/clar-62.mp3", "65": "sounds/clar-65.mp3", "70": "sounds/clar-70.mp3", "74": "sounds/clar-74.mp3"},
  "vc-pizz": {"40": "sounds/vc-pizz-40.mp3", "43": "sounds/vc-pizz-43.mp3", "47": "sounds/vc-pizz-47.mp3", "50": "sounds/vc-pizz-50.mp3", "53": "sounds/vc-pizz-53.mp3"},
+ "mar": {"41": "sounds/mar-41.mp3", "48": "sounds/mar-48.mp3", "55": "sounds/mar-55.mp3", "59": "sounds/mar-59.mp3", "65": "sounds/mar-65.mp3", "72": "sounds/mar-72.mp3", "79": "sounds/mar-79.mp3"},
  "vib": {"60": "sounds/vib-60.mp3", "64": "sounds/vib-64.mp3", "67": "sounds/vib-67.mp3", "71": "sounds/vib-71.mp3", "74": "sounds/vib-74.mp3", "77": "sounds/vib-77.mp3", "81": "sounds/vib-81.mp3", "84": "sounds/vib-84.mp3"},
  "vc-spic": {
   "36": "sounds/vc-spic-36.mp3",

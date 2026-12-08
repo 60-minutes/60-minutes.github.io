@@ -99,7 +99,10 @@
       "studentTitle": "מכונת הרגשות של בטהובן",
       "shortName": "בטהובן",
       "liveAudio": "uploads/beethoven-5-opening.mp3",
-      "image": ""
+      "image": "",
+      "videoTitle": "",
+      "videoText": "",
+      "videoUrl": ""
     },
     {
       "id": "samba",
@@ -124,7 +127,10 @@
       "studentTitle": "מעבדת הגרוב",
       "shortName": "סמבה",
       "liveAudio": "",
-      "image": ""
+      "image": "",
+      "videoTitle": "נסו לנגן בפנדרו",
+      "videoText": "צפו בסרטון ונסו לנגן יחד את המקצב: על פנדרו, על תוף מסגרת או על הירכיים.",
+      "videoUrl": "https://www.facebook.com/share/r/1AFxGPhCQU/?mibextid=wwXIfr"
     },
     {
       "id": "bumblebee",
@@ -148,7 +154,10 @@
       "studentTitle": "מנצחי הדבורה",
       "shortName": "הדבורה",
       "liveAudio": "",
-      "image": ""
+      "image": "",
+      "videoTitle": "",
+      "videoText": "",
+      "videoUrl": ""
     },
     {
       "id": "take-five",
@@ -172,7 +181,10 @@
       "studentTitle": "מכונת המשקלים",
       "shortName": "Take Five",
       "liveAudio": "",
-      "image": ""
+      "image": "",
+      "videoTitle": "",
+      "videoText": "",
+      "videoUrl": ""
     },
     {
       "id": "pentatonic",
@@ -196,7 +208,10 @@
       "studentTitle": "הקסילופון הפנטטוני",
       "shortName": "פנטטוני",
       "liveAudio": "",
-      "image": ""
+      "image": "",
+      "videoTitle": "",
+      "videoText": "",
+      "videoUrl": ""
     }
   ],
   "quiz": [
