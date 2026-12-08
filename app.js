@@ -1428,13 +1428,13 @@
     app.innerHTML = `${topbar(teacher)}
       <main class="wrap" data-unit="bingo">
         <header class="unit-head"><h1>${esc(s.bingoLabel)}</h1><p class="who">${esc(teacher ? "מגרילים שאלה, מקריאים, והתלמידים מסמנים את התשובה בלוח." : s.bingoStudentText)}</p></header>
-        ${teacher ? `<section class="panel" id="caller"></section>` : ""}
+        <section class="panel" id="caller"></section>
+        <p>${teacher ? `<a class="btn ghost" href="admin/" target="_blank" rel="noopener">עריכת השאלות (פאנל הניהול)</a>` : `<a class="btn ghost" href="#/t/bingo">פאנל מורה- לשנות ולהחליף שאלות</a>`}</p>
         <section class="panel">
           <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>לוח התשובות</h2><button class="btn ghost" type="button" id="new-board">לוח חדש</button></div>
           <p class="status" id="b-msg" style="margin-bottom:12px"></p>
           <div class="bingo" id="board"></div>
         </section>
-        ${teacher ? "" : `<p class="foot-note">מורים: השאלות להקראה נמצאות בבינגו של <a href="#/t/bingo">פאנל המורה</a>.</p>`}
         ${teacher ? `<p><a class="btn ghost" href="${esc(s.printFile)}" target="_blank" rel="noopener">${esc(s.printLabel)}</a></p>` : ""}
         <footer class="foot"><span>${esc(s.credit)}</span></footer>
       </main>`;
@@ -1471,7 +1471,7 @@
       const box = $("#caller", app); if (!box) return;
       const left = quiz.filter((q) => !called.includes(q.id));
       box.innerHTML = `
-        <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>שאלות להקראה</h2><span class="badge">הוקראו ${called.length} / ${quiz.length}</span></div>
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${teacher ? "שאלות להקראה" : "השאלות"}</h2><span class="badge">הוקראו ${called.length} / ${quiz.length}</span></div>
         <div class="sub" style="margin-bottom:12px;min-height:96px">
           ${current ? `<p class="question" style="margin:0 0 10px">${esc(current.question)}</p>
             <div class="row"><button class="btn ghost" type="button" id="reveal">${showAns ? "הסתרת התשובה" : "הצגת התשובה"}</button>${showAns ? `<span class="badge">${bidi(current.answer)}</span>` : ""}</div>`

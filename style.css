@@ -476,5 +476,3 @@ details summary { color: var(--gold-soft); }
 }
 .btn.tap:hover { background: var(--gold-dim); box-shadow: none; }
 .btn.tap:active { background: var(--gold-dim); border-style: solid; }
-.foot-note { color: var(--text-dim); font-size: 14px; margin: 4px 0 18px; }
-.foot-note a { color: var(--gold); font-weight: 700; }
