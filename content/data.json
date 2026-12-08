@@ -102,7 +102,8 @@
       "image": "",
       "videoTitle": "",
       "videoText": "",
-      "videoUrl": ""
+      "videoUrl": "",
+      "videoCredit": ""
     },
     {
       "id": "samba",
@@ -130,7 +131,8 @@
       "image": "",
       "videoTitle": "נסו לנגן בפנדרו",
       "videoText": "צפו בסרטון ונסו לנגן יחד את המקצב: על פנדרו, על תוף מסגרת או על הירכיים.",
-      "videoUrl": "https://www.facebook.com/share/r/1AFxGPhCQU/?mibextid=wwXIfr"
+      "videoUrl": "uploads/pandeiro.mp4",
+      "videoCredit": "הסרטון: Ricardo Perez"
     },
     {
       "id": "bumblebee",
@@ -157,7 +159,8 @@
       "image": "",
       "videoTitle": "",
       "videoText": "",
-      "videoUrl": ""
+      "videoUrl": "",
+      "videoCredit": ""
     },
     {
       "id": "take-five",
@@ -184,7 +187,8 @@
       "image": "",
       "videoTitle": "",
       "videoText": "",
-      "videoUrl": ""
+      "videoUrl": "",
+      "videoCredit": ""
     },
     {
       "id": "pentatonic",
@@ -211,7 +215,8 @@
       "image": "",
       "videoTitle": "",
       "videoText": "",
-      "videoUrl": ""
+      "videoUrl": "",
+      "videoCredit": ""
     }
   ],
   "quiz": [

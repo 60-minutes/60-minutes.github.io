@@ -60,7 +60,8 @@ collections:
               - { name: "liveAudio", label: "הקלטה של היצירה להאזנה בכיתה (MP3, לא חובה)", widget: "file", required: false }
               - { name: "videoTitle", label: "סרטון: כותרת (למשל נסו לנגן בפנדרו)", widget: "string", required: false }
               - { name: "videoText", label: "סרטון: הסבר קצר", widget: "text", required: false }
-              - { name: "videoUrl", label: "סרטון: קישור לפייסבוק או ליוטיוב", widget: "string", required: false }
+              - { name: "videoUrl", label: "סרטון: קובץ MP4 שהועלה, או קישור ליוטיוב / פייסבוק", widget: "string", required: false }
+              - { name: "videoCredit", label: "סרטון: קרדיט ליוצר", widget: "string", required: false }
               - { name: "aboutComposer", label: "על המלחין / המסורת", widget: "text" }
               - { name: "aboutPiece", label: "על היצירה", widget: "text" }
               - { name: "musicalFeatures", label: "מאפיינים מוזיקליים (כותרת: הסבר)", label_singular: "מאפיין", widget: "list", field: { name: "text", label: "מאפיין", widget: "text" } }

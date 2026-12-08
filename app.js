@@ -357,6 +357,10 @@
   // a video section (Facebook or YouTube), embedded with the platform's own player, plus a link that always works
   function videoEmbed(url) {
     const u = String(url || "").trim();
+    if (/\.(mp4|m4v|webm|mov)(\?|$)/i.test(u) && !/^https?:\/\/(www\.)?(facebook|youtube)/.test(u)) {
+      const poster = u.replace(/\.[a-z0-9]+$/i, "-poster.jpg");
+      return `<div class="video-frame local"><video controls playsinline preload="metadata" poster="${esc(poster)}" src="${esc(u)}"></video></div>`;
+    }
     let m = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
     if (m) return `<div class="video-frame wide"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}" title="סרטון" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
     // short "share" links cannot be embedded by Facebook, so those get only the link card
@@ -367,8 +371,9 @@
     if (!u.videoUrl) return "";
     return `<section class="panel video-panel"><h2>${esc(u.videoTitle || "סרטון")}</h2>${u.videoText ? `<p class="lead">${esc(u.videoText)}</p>` : ""}
       ${(() => { const e = videoEmbed(u.videoUrl); return e
-        ? `${e}<p style="margin-top:12px"><a class="btn ghost" href="${esc(u.videoUrl)}" target="_blank" rel="noopener">הסרטון לא מופיע? לצפייה ישירות</a></p>`
-        : `<a class="btn big" href="${esc(u.videoUrl)}" target="_blank" rel="noopener">${ICON.play}<span>לצפייה בסרטון</span></a>`; })()}</section>`;
+        ? (/video-frame local/.test(e) ? e : `${e}<p style="margin-top:12px"><a class="btn ghost" href="${esc(u.videoUrl)}" target="_blank" rel="noopener">הסרטון לא מופיע? לצפייה ישירות</a></p>`)
+        : `<a class="btn big" href="${esc(u.videoUrl)}" target="_blank" rel="noopener">${ICON.play}<span>לצפייה בסרטון</span></a>`; })()}
+      ${u.videoCredit ? `<p class="credit-line">${bidi(u.videoCredit)}</p>` : ""}</section>`;
   }
 
   function renderUnit(app, u, teacher) {
