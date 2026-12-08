@@ -376,7 +376,7 @@
       const a = (k / 10) * Math.PI * 2 + 0.3, x = 100 + Math.cos(a) * 88, y = 100 + Math.sin(a) * 88;
       return `<rect x="${(x - 7).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="14" height="8" rx="3" fill="#9a968e" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
     }).join("");
-    const spot = (cx, cy, color, n, cls) => `<g class="pd-spot ${cls}"><circle cx="${cx}" cy="${cy}" r="16" fill="${color}"/><text x="${cx}" y="${cy + 6.5}" text-anchor="middle">${n}</text></g>`;
+    const spot = (cx, cy, color, n, cls) => `<g class="pd-spot ${cls}"><circle cx="${cx}" cy="${cy}" r="21" fill="${color}"/><text x="${cx}" y="${cy + 8}" text-anchor="middle">${n}</text></g>`;
     return `<div class="pd-guide" aria-label="איפה מכים על הפנדרו">
       <svg viewBox="-12 -8 224 226" role="img">
         <g class="pd-hand" transform="translate(44.6 170.9) rotate(38)">
@@ -386,7 +386,7 @@
         </g>
         <circle cx="100" cy="100" r="94" fill="#2a2620" stroke="#E5A93C" stroke-width="3"/>${jingles}
         <circle cx="100" cy="100" r="78" fill="#F2EEE6"/>
-        ${spot(148, 58, "#2e9d55", 2, "s2")}${spot(140, 95, "#2f6fd6", 1, "s1")}${spot(155, 124, "#E0263A", 3, "s3")}
+        ${spot(102, 98, "#d8b623", 4, "s4")}${spot(138, 62, "#2e9d55", 2, "s2")}${spot(157, 100, "#2f6fd6", 1, "s1")}${spot(132, 136, "#E0263A", 3, "s3")}
         <g class="pd-hand" transform="translate(44.6 170.9) rotate(38)" aria-label="יד שמאל אוחזת בתוף">
           <rect x="-18" y="-24" width="11" height="40" rx="5.5" transform="rotate(12 -12 14)"/>
         </g>
