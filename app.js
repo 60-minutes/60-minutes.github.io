@@ -472,7 +472,7 @@
 
   /* ---------- 2. Samba groove lab ---------- */
   GAMES.samba = function (root) {
-    Sound.preload(["perc:surdo", "perc:engine", "perc:agogo-hi", "perc:agogo-lo"]);
+    Sound.preload(["perc:surdo", "perc:engine", "perc:agogo-hi", "perc:agogo-lo", "piano"]);
     root.innerHTML = `
       <section class="panel">
         <h2>רובוט מול סמבה</h2>
@@ -481,13 +481,14 @@
           <button class="choice on" type="button" data-l="surdo" aria-pressed="true"><b>1. סורדו (בס)</b><span>פעימה 1 רכה, פעימה 2 כבדה</span></button>
           <button class="choice on" type="button" data-l="shaker" aria-pressed="true"><b>2. מנוע (גאנזה וקאישה)</b><span>רצף חלקי 16: טא-קא-די-מי</span></button>
           <button class="choice on" type="button" data-l="agogo" aria-pressed="true"><b>3. פעמון אגוגו (פרטידו אלטו)</b><span>מקצב סינקופטי בשני צלילים</span></button>
+          <button class="choice on" type="button" data-l="harmony" aria-pressed="true"><b>4. הרמוניה</b><span>אקורד ובס במקצב של גיטרת סמבה</span></button>
         </div>
         <div class="grid2" style="margin:18px 0">
           <label class="slider sub"><span class="top">תנודה (Suingue) <span class="val" id="sw-val"></span></span>
             <input type="range" id="sw" min="0" max="100" value="85">
             <span class="ends"><span>רובוט</span><span>סמבה חיה</span></span></label>
           <label class="slider sub"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
-            <input type="range" id="bpm" min="70" max="150" value="120">
+            <input type="range" id="bpm" min="70" max="150" value="107">
             <span class="ends"><span>איטי לתרגול</span><span>קרנבל</span></span></label>
         </div>
         <div class="row" style="margin-bottom:16px">
@@ -501,7 +502,7 @@
         <button class="btn big" type="button" id="toggle">${ICON.play}<span>הפעילו את הבטריה</span></button>
       </section>`;
 
-    const layers = { surdo: true, shaker: true, agogo: true };
+    const layers = { surdo: true, shaker: true, agogo: true, harmony: true };
     const sw = $("#sw", root), bpm = $("#bpm", root);
     const swVal = $("#sw-val", root), bpmVal = $("#bpm-val", root);
     const beats = $$(".beat", root);
@@ -520,6 +521,7 @@
     }));
 
     // Partido alto agogo over 2 bars of 2/4 (16 sixteenths): H = high bell, L = low bell
+    const HARM = [1, 4, 6, 8, 10, 13, 15];
     const AGOGO = ["H", null, null, "L", null, null, "H", null, "L", null, "H", null, "L", null, "H", null];
     // Same timing and accents as Lior's original groove lab: at 0% everything is straight and even,
     // towards 100% the 2nd-4th sixteenths are pushed (0.28 / 0.455 / 0.705 of the beat) and "ta" + "mi" are accented hard.
@@ -539,6 +541,13 @@
       }
       const bell = AGOGO[i % 16];
       if (layers.agogo && bell) Sound.perc(bell === "H" ? "agogo-hi" : "agogo-lo", { when, gain: 0.7 });
+      // harmony: samba guitar pattern over 4 beats (16 sixteenths). Thumb (bass) on every beat,
+      // chord on sixteenths 2 | 1,3 | 1,3 | 2,4 of each beat
+      const h = i % 16;
+      if (layers.harmony) {
+        if (h % 4 === 0) Sound.note("piano", 43, { when, gain: 0.6, dur: beatDur * 0.8, release: 0.1 });
+        if (HARM.includes(h)) [62, 69, 71].forEach((n) => Sound.note("piano", n, { when, gain: 0.32, dur: beatDur * 0.2, release: 0.06 }));
+      }
       return beatDur / 4;
     });
     const btn = $("#toggle", root);
