@@ -406,10 +406,23 @@ details summary { color: var(--gold-soft); }
 .video-frame.local { max-width: 520px; }
 .video-frame.local video { display: block; width: 100%; height: auto; }
 .credit-line { margin: 10px 0 0; font-size: 13px; color: var(--text-dim); text-align: center; }
-/* samba competition */
-.race { margin-top: 12px; display: grid; gap: 10px; }
-.race-stage { display: flex; align-items: baseline; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 12px; border-radius: 14px; border: 1px solid rgba(229, 169, 60, .55); background: var(--glass); }
-.race-stage .n { font-size: 30px; font-weight: 800; color: var(--gold); }
-.race-stage .b { font-size: 16px; color: var(--text-dim); }
-.race-stage.pop { animation: countpop .35s ease-out; }
-@media (prefers-reduced-motion: reduce) { .race-stage.pop { animation: none; } }
+/* pandeiro guide next to the video (video on the right, guide on the left) */
+.pd-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
+.pd-wrap .video-frame.local { max-width: none; margin: 0; }
+.pd-guide svg { display: block; width: 100%; max-width: 260px; margin-inline: auto; }
+.pd-spot circle { transition: transform .08s, filter .08s; transform-box: fill-box; transform-origin: center; opacity: .55; }
+.pd-spot text { font-family: var(--font-display); font-weight: 700; font-size: 22px; fill: #fff; pointer-events: none; }
+.pd-spot.on circle { opacity: 1; transform: scale(1.25); filter: drop-shadow(0 0 8px #E5A93C); }
+.pd-steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--text-dim); }
+.pd-steps li { padding: 4px 8px; border-radius: 10px; }
+.pd-steps li b { color: var(--gold); margin-inline-end: 4px; }
+.pd-steps li.on { color: #1a1206; background: linear-gradient(135deg, var(--gold-soft), var(--gold)); }
+.pd-steps li.on b { color: inherit; }
+@media (min-width: 700px) { .pd-steps { font-size: 15px; } }
+.video-frame.local { position: relative; }
+.pd-stage { position: absolute; inset-inline: 0; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 10px;
+  padding: 8px; background: linear-gradient(180deg, rgba(10,10,12,.85), rgba(10,10,12,0)); pointer-events: none; text-align: center; }
+.pd-stage b { font-size: 26px; font-weight: 800; color: var(--gold); text-shadow: 0 0 18px rgba(229,169,60,.6); }
+.pd-stage span { font-size: 13px; color: #F2EEE6; }
+.pd-stage.pop { animation: countpop .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pd-stage.pop { animation: none; } }

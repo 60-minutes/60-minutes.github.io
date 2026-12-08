@@ -367,8 +367,78 @@
     if (/facebook\.com\/(reel|watch|[^/]+\/videos)|fb\.watch/.test(u) && !/\/share\//.test(u)) return `<div class="video-frame tall"><iframe src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false&width=360" title="סרטון" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
     return "";
   }
+  // pandeiro guide next to Ricardo Perez's video: stroke 1 thumb (blue), 2 fingertips (green), 3 heel of the hand (red), 2 again.
+  // Times (seconds in the video) taken from the beat marker inside the video itself.
+  const PANDEIRO_VIDEO = "uploads/pandeiro2.mp4";
+  const PANDEIRO_TIMES = [0.5, 1.267, 2.033, 2.767, 3.567, 4.3, 5.067, 5.8, 6.567, 6.967, 7.333, 7.667, 8.067, 8.467, 8.833, 9.167, 9.6, 10.0, 10.367, 10.7, 11.067, 11.467, 11.867, 12.2, 12.6, 12.967, 13.367, 13.7, 14.067, 14.467, 14.867, 15.2, 15.567, 15.933, 16.333, 16.667, 17.033, 17.433, 17.833, 18.167];
+  function pandeiroGuide() {
+    const jingles = Array.from({ length: 10 }, (_, k) => {
+      const a = (k / 10) * Math.PI * 2 + 0.3, x = 100 + Math.cos(a) * 88, y = 100 + Math.sin(a) * 88;
+      return `<rect x="${(x - 7).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="14" height="8" rx="3" fill="#9a968e" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+    }).join("");
+    const spot = (cx, cy, color, n, cls) => `<g class="pd-spot ${cls}"><circle cx="${cx}" cy="${cy}" r="21" fill="${color}"/><text x="${cx}" y="${cy + 8}" text-anchor="middle">${n}</text></g>`;
+    return `<div class="pd-guide" aria-label="איפה מכים על הפנדרו">
+      <svg viewBox="0 0 200 200" role="img">
+        <circle cx="100" cy="100" r="94" fill="#2a2620" stroke="#E5A93C" stroke-width="3"/>${jingles}
+        <circle cx="100" cy="100" r="78" fill="#F2EEE6"/>
+        ${spot(70, 62, "#E0263A", 3, "s3")}${spot(58, 110, "#2f6fd6", 1, "s1")}${spot(96, 140, "#2e9d55", 2, "s2")}
+      </svg>
+      <ol class="pd-steps"><li><b>1</b> אגודל</li><li><b>2</b> קצות האצבעות</li><li><b>3</b> עקב כף היד</li><li><b>2</b> קצות האצבעות</li></ol>
+    </div>`;
+  }
+  function bindPandeiro(root) {
+    const v = $(".video-frame.local video", root), g = $(".pd-guide", root);
+    if (!v || !g) return;
+    const ORDER = ["s1", "s2", "s3", "s2"];
+    let raf = 0;
+    function tick() {
+      const t = v.currentTime;
+      let k = -1;
+      for (let i = 0; i < PANDEIRO_TIMES.length; i++) { if (PANDEIRO_TIMES[i] <= t) k = i; else break; }
+      const on = k < 0 ? "" : ORDER[k % 4];
+      $$(".pd-spot", g).forEach((el) => el.classList.toggle("on", !!on && el.classList.contains(on)));
+      $$(".pd-steps li", g).forEach((el, i) => el.classList.toggle("on", k >= 0 && i === k % 4));
+      if (racing && t >= LOOP_B) v.currentTime = t - (LOOP_B - LOOP_A);
+      if (!v.paused) raf = requestAnimationFrame(tick);
+    }
+    ["play", "seeked", "timeupdate"].forEach((ev) => v.addEventListener(ev, () => { cancelAnimationFrame(raf); tick(); }));
+
+    // competition: loops the fast part of the video (5 full 1-2-3-2 rounds) and every 10 seconds plays it 5 BPM faster
+    const BASE_BPM = 80, LOOP_A = 6.567, LOOP_B = 14.067, MAX_BPM = 160;
+    const raceBtn = $("#pd-race", root), stageBox = $(".pd-stage", root);
+    let raceTimer = null, stage = 0, racing = false;
+    const setRate = (r) => { v.playbackRate = r; try { v.preservesPitch = true; v.webkitPreservesPitch = true; } catch (e) {} };
+    function showStage(extra) {
+      stageBox.hidden = false;
+      stageBox.innerHTML = `<b>שלב ${stage}</b><span><bdi>${BASE_BPM + (stage - 1) * 5} BPM</bdi></span>${extra ? `<span>${extra}</span>` : ""}`;
+      stageBox.classList.remove("pop"); void stageBox.offsetWidth; stageBox.classList.add("pop");
+    }
+    function stopRace() {
+      racing = false; clearInterval(raceTimer); raceTimer = null;
+      v.pause(); setRate(1);
+      raceBtn.innerHTML = `${ICON.play}<span>תחרות: כל 10 שניות מהר יותר</span>`;
+    }
+    v.addEventListener("ended", () => { if (racing) { v.currentTime = LOOP_A; v.play().catch(() => {}); } });
+    v.addEventListener("pause", () => { if (racing && !v.ended && v.currentTime < LOOP_B - 0.05) stopRace(); });
+    raceBtn.addEventListener("click", () => {
+      if (racing) { stopRace(); return; }
+      racing = true; stage = 1; setRate(1); showStage();
+      v.currentTime = LOOP_A; v.play().catch(() => {});
+      raceBtn.innerHTML = `${ICON.stop}<span>עצירת התחרות</span>`;
+      raceTimer = setInterval(() => {
+        const bpm = BASE_BPM + stage * 5;
+        if (bpm > MAX_BPM) { clearInterval(raceTimer); showStage("הגעתם לשלב האחרון!"); return; }
+        stage++; setRate(bpm / BASE_BPM); showStage();
+      }, 10000);
+    });
+  }
+
   function videoSection(u) {
     if (!u.videoUrl) return "";
+    if (u.videoUrl === PANDEIRO_VIDEO) return `<section class="panel video-panel"><h2>${esc(u.videoTitle || "סרטון")}</h2>${u.videoText ? `<p class="lead">${esc(u.videoText)}</p>` : ""}
+      <div class="pd-wrap">${videoEmbed(u.videoUrl).replace('<video', '<div class="pd-stage" hidden></div><video')}${pandeiroGuide()}</div>
+      <div class="row stretch" style="margin-top:14px"><button class="btn big" type="button" id="pd-race">${ICON.play}<span>תחרות: כל 10 שניות מהר יותר</span></button></div>
+      ${u.videoCredit ? `<p class="credit-line">${bidi(u.videoCredit)}</p>` : ""}</section>`;
     return `<section class="panel video-panel"><h2>${esc(u.videoTitle || "סרטון")}</h2>${u.videoText ? `<p class="lead">${esc(u.videoText)}</p>` : ""}
       ${(() => { const e = videoEmbed(u.videoUrl); return e
         ? (/video-frame local/.test(e) ? e : `${e}<p style="margin-top:12px"><a class="btn ghost" href="${esc(u.videoUrl)}" target="_blank" rel="noopener">הסרטון לא מופיע? לצפייה ישירות</a></p>`)
@@ -402,6 +472,7 @@
     bindLogout(app);
     const game = GAMES[u.gameType];
     if (game) cleanup = game($("#game", app), u) || null;
+    bindPandeiro(app);
   }
 
   /* =====================================================================
@@ -511,7 +582,7 @@
             <input type="range" id="sw" min="0" max="100" value="85">
             <span class="ends"><span>רובוט</span><span>סמבה חיה</span></span></label>
           <label class="slider sub"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
-            <input type="range" id="bpm" min="70" max="200" value="107">
+            <input type="range" id="bpm" min="70" max="150" value="107">
             <span class="ends"><span>איטי לתרגול</span><span>קרנבל</span></span></label>
         </div>
         <div class="row" style="margin-bottom:16px">
@@ -523,10 +594,6 @@
           <div class="beat acc"><span class="n" dir="ltr">2!</span><span class="w">כבד</span></div>
         </div>
         <button class="btn big" type="button" id="toggle">${ICON.play}<span>הפעילו את הבטריה</span></button>
-        <div class="race">
-          <button class="btn big ghost" type="button" id="race">תחרות: כל 10 שניות מהר יותר</button>
-          <div class="race-stage" id="race-stage" aria-live="polite" hidden></div>
-        </div>
       </section>`;
 
     const layers = { surdo: true, shaker: true, agogo: true, harmony: true };
@@ -580,33 +647,10 @@
       return beatDur / 4;
     });
     const btn = $("#toggle", root);
-    // competition: starts the batteria, and every 10 seconds the tempo goes up by 5 BPM and the stage number goes up
-    const raceBtn = $("#race", root), stageBox = $("#race-stage", root);
-    let raceTimer = null, stage = 0;
-    function showStage() { stageBox.hidden = false; stageBox.innerHTML = `<span class="n">שלב ${stage}</span><span class="b"><bdi>${bpm.value} BPM</bdi></span>`; stageBox.classList.remove("pop"); void stageBox.offsetWidth; stageBox.classList.add("pop"); }
-    function stopRace(keepStage) {
-      clearInterval(raceTimer); raceTimer = null;
-      raceBtn.textContent = "תחרות: כל 10 שניות מהר יותר";
-      if (!keepStage) stageBox.hidden = true;
-    }
-    function stopAll() { loop.stop(); beats.forEach((b) => b.classList.remove("now")); btn.innerHTML = `${ICON.play}<span>הפעילו את הבטריה</span>`; }
     btn.addEventListener("click", () => {
-      if (loop.running) { stopAll(); if (raceTimer) stopRace(true); }
+      if (loop.running) { loop.stop(); beats.forEach((b) => b.classList.remove("now")); btn.innerHTML = `${ICON.play}<span>הפעילו את הבטריה</span>`; }
       else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הבטריה</span>`; }
     });
-    raceBtn.addEventListener("click", () => {
-      if (raceTimer) { stopRace(true); stopAll(); return; }
-      stage = 1; showStage();
-      if (!loop.running) { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הבטריה</span>`; }
-      raceBtn.textContent = "עצירת התחרות";
-      raceTimer = setInterval(() => {
-        if (!loop.running) { stopRace(true); return; }
-        const next = Math.min(Number(bpm.max), Number(bpm.value) + 5);
-        bpm.value = next; labels(); stage++; showStage();
-        if (next >= Number(bpm.max)) { stopRace(true); stageBox.innerHTML += `<span class="b">הגעתם למהירות הכי גבוהה!</span>`; }
-      }, 10000);
-    });
-    return () => clearInterval(raceTimer);
   };
 
   /* ---------- 3. Flight of the bumblebee ---------- */
