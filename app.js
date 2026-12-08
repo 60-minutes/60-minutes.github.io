@@ -38,8 +38,6 @@
   /* ---------------- audio engine (recorded samples only) ---------------- */
   const Sound = (() => {
     let ctx = null, master = null, limiter = null;
-    // touch devices (phones, iPads) = small built-in speakers: use the "-small" version of a sound when there is one
-    const SMALL_SPEAKERS = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || /iPad|iPhone|Android/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const raw = new Map();      // url -> Promise<ArrayBuffer|null>  (downloaded, works before any tap)
     const decoded = new Map();  // url -> Promise<AudioBuffer|null>  (needs the audio engine)
     const ready = new Map();    // url -> AudioBuffer
@@ -52,18 +50,9 @@
         if (!C) return null;
         try { ctx = new C({ latencyHint: "interactive" }); } catch (e) { ctx = new C(); }
         limiter = ctx.createDynamicsCompressor();
-        if (SMALL_SPEAKERS) {
-          // phone / tablet speakers: cut the lows they can only distort on, and limit more gently
-          limiter.threshold.value = -8; limiter.knee.value = 8; limiter.ratio.value = 8;
-          limiter.attack.value = 0.004; limiter.release.value = 0.25;
-          const hpf = ctx.createBiquadFilter();
-          hpf.type = "highpass"; hpf.frequency.value = 110; hpf.Q.value = 0.7;
-          limiter.connect(hpf); hpf.connect(ctx.destination);
-        } else {
-          limiter.threshold.value = -4; limiter.knee.value = 2; limiter.ratio.value = 20;
-          limiter.attack.value = 0.002; limiter.release.value = 0.12;
-          limiter.connect(ctx.destination);
-        }
+        limiter.threshold.value = -4; limiter.knee.value = 2; limiter.ratio.value = 20;
+        limiter.attack.value = 0.002; limiter.release.value = 0.12;
+        limiter.connect(ctx.destination);
         master = ctx.createGain();
         master.connect(limiter);
         raw.forEach((_, url) => decode(url)); // decode everything that was already downloaded
@@ -123,7 +112,7 @@
       decode(url).then((b) => { if (b && (!o.when || o.when > now() - 0.05)) start(b, o); });
     }
 
-    const percUrl = (key) => overrides[key] || (SMALL_SPEAKERS && (window.SAMPLES.perc || {})[key + "-small"]) || (window.SAMPLES.perc || {})[key];
+    const percUrl = (key) => overrides[key] || (window.SAMPLES.perc || {})[key];
     function perc(key, o) { playUrl(percUrl(key), o); }
 
     function nearest(inst, pitch) {
@@ -186,7 +175,7 @@
       else if (ctx && ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
     });
 
-    return { context, now, perc, note, playUrl, preload, stopAll, setOverrides, small: SMALL_SPEAKERS };
+    return { context, now, perc, note, playUrl, preload, stopAll, setOverrides };
   })();
 
   /* step scheduler (Web Audio clock, so rhythms stay tight on phones too) */
@@ -789,7 +778,7 @@
       // two chords, 8 beats each, as in the video: G7(b9) with the bass on B and F, then Bbm6 with the bass on Bb and F
       const h = i % 16, ch = Math.floor(i / 32) % 2 ? HCH[1] : HCH[0];
       if (layers.harmony) {
-        if (h % 4 === 0) Sound.note("mar", (h < 8 ? ch.bass[0] : ch.bass[1]) + (Sound.small ? 12 : 0), { when, gain: 0.85 * g("bass") * (Sound.small ? 0.7 : 1) }); // an octave up on small speakers, so the bass line is heard
+        if (h % 4 === 0) Sound.note("mar", h < 8 ? ch.bass[0] : ch.bass[1], { when, gain: 0.85 * g("bass") });
         if (HARM.includes(h)) ch.notes.forEach((n) => Sound.note("mar", n, { when, gain: 0.42 * g("harmony"), dur: beatDur * 0.45, release: 0.08 }));
       }
       return beatDur / 4;
