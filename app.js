@@ -377,78 +377,93 @@
       return `<rect x="${(x - 7).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="14" height="8" rx="3" fill="#9a968e" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
     }).join("");
     const spot = (cx, cy, color, n, cls) => `<g class="pd-spot ${cls}"><circle cx="${cx}" cy="${cy}" r="21" fill="${color}"/><text x="${cx}" y="${cy + 8}" text-anchor="middle">${n}</text></g>`;
-    // left hand seen from above: palm under the frame, four fingers curled over the rim onto the head, thumb along the outside
-    const parts = [
-      '<rect x="-21" y="-2" width="44" height="38" rx="16"/>',
-      '<rect x="-20" y="-24" width="10" height="34" rx="5"/>', '<rect x="-9" y="-29" width="10" height="38" rx="5"/>',
-      '<rect x="2" y="-28" width="10" height="37" rx="5"/>', '<rect x="13" y="-22" width="9" height="31" rx="4.5"/>',
-      '<rect x="18" y="8" width="11" height="30" rx="5.5" transform="rotate(-50 23 23)"/>'
-    ].join("");
-    const handShape = `<g class="pd-hand-out">${parts}</g><g class="pd-hand-in">${parts}</g>
-      <g class="pd-hand-line"><path d="M-9.5 -6v10M1.5 -6v10M12.5 -4v9"/></g>
-      <g class="pd-nail"><ellipse cx="-15" cy="-19" rx="3" ry="2.6"/><ellipse cx="-4" cy="-24" rx="3" ry="2.6"/><ellipse cx="7" cy="-23" rx="3" ry="2.6"/><ellipse cx="17.5" cy="-17" rx="2.7" ry="2.4"/></g>`;
+    // left hand: the fist is hidden behind the drum (only its edge peeks out), the thumb lies over the frame
+    const fist = '<rect x="-15" y="30" width="30" height="34" rx="6"/><rect x="-27" y="-6" width="54" height="44" rx="18"/>';
+    const thumb = '<rect x="-8" y="-36" width="16" height="44" rx="8"/>';
+    const handBack = `<g transform="translate(30 172) rotate(45)"><g class="pd-hand-out">${fist}</g><g class="pd-hand-in">${fist}</g>
+      <g class="pd-hand-line"><path d="M-14 26q4 4 9 2M-2 29q5 3 10 0"/></g><rect class="pd-band" x="-16" y="46" width="32" height="8" rx="2"/></g>`;
+    const handThumb = `<g transform="translate(30 172) rotate(45)"><g class="pd-hand-out">${thumb}</g><g class="pd-hand-in">${thumb}</g>
+      <g class="pd-hand-line"><path d="M-6 -10q6 3 12 0"/></g><g class="pd-nail"><ellipse cx="0" cy="-27" rx="5" ry="5.5"/></g></g>`;
     return `<div class="pd-guide" aria-label="איפה מכים על הפנדרו">
-      <svg viewBox="-12 -8 224 226" role="img">
-        <circle cx="100" cy="100" r="94" fill="#2a2620" stroke="#E5A93C" stroke-width="3"/>${jingles}
+      <svg viewBox="-30 -8 240 246" role="img">
+        ${handBack}<circle cx="100" cy="100" r="94" fill="#2a2620" stroke="#E5A93C" stroke-width="3"/>${jingles}
         <circle cx="100" cy="100" r="78" fill="#F2EEE6"/>
         ${spot(102, 98, "#d8b623", 4, "s4")}${spot(138, 62, "#2e9d55", 2, "s2")}${spot(157, 100, "#2f6fd6", 1, "s1")}${spot(132, 136, "#E0263A", 3, "s3")}
-        <g transform="translate(38 176) rotate(40)" aria-label="יד שמאל אוחזת במסגרת">${handShape}</g>
+        <g aria-label="אגודל יד שמאל על המסגרת">${handThumb}</g>
       </svg>
       <p class="pd-hold">אחזו ביד שמאל</p>
       <ol class="pd-steps"><li><b>1</b> אגודל</li><li><b>2</b> קצות האצבעות</li><li><b>3</b> עקב כף היד</li><li><b>2</b> קצות האצבעות</li></ol>
     </div>`;
   }
   function bindPandeiro(root) {
-    const v = $(".video-frame.local video", root), g = $(".pd-guide", root);
+    const v = $(".video-frame.local video:not(.pd-race-video)", root), g = $(".pd-guide", root);
+    const rv = $(".pd-race-video", root);
     if (!v || !g) return;
     const ORDER = ["s1", "s2", "s3", "s2"];
-    let raf = 0;
-    function tick() {
-      const t = v.currentTime;
-      let k = -1;
-      for (let i = 0; i < PANDEIRO_TIMES.length; i++) { if (PANDEIRO_TIMES[i] <= t) k = i; else break; }
+    // competition video is baked in advance (uploads/pandeiro2-race.mp4): 5 full 1-2-3-2 rounds looped,
+    // every 10 s 5 BPM faster (80 -> 160, last stage 20 s). Playing one file straight means no seeks and no jumps.
+    const RACE_LOOP = 7.5, RACE_FIRST = 6.5, BASE_BPM = 80;
+    const RACE_STRIKES = PANDEIRO_TIMES.slice(8, 28).map((t) => t - RACE_FIRST);
+    const stageAt = (t) => Math.min(17, Math.floor(t / 10) + 1);
+    function raceIndex(t) {
+      const k = stageAt(t) - 1, r = (BASE_BPM + 5 * k) / BASE_BPM;
+      let src = 0; for (let i = 0; i < k; i++) src += 10 * (BASE_BPM + 5 * i) / BASE_BPM;
+      const pos = ((src + (t - 10 * k) * r) % RACE_LOOP);
+      let j = -1; for (let i = 0; i < RACE_STRIKES.length; i++) { if (RACE_STRIKES[i] <= pos) j = i; else break; }
+      return j < 0 ? RACE_STRIKES.length - 1 : j;
+    }
+    let raf = 0, racing = false, stage = 0;
+    function light(k) {
       const on = k < 0 ? "" : ORDER[k % 4];
       $$(".pd-spot", g).forEach((el) => el.classList.toggle("on", !!on && el.classList.contains(on)));
       $$(".pd-steps li", g).forEach((el, i) => el.classList.toggle("on", k >= 0 && i === k % 4));
-      if (racing && t >= LOOP_B) v.currentTime = t - (LOOP_B - LOOP_A);
+    }
+    function tick() {
+      cancelAnimationFrame(raf);
+      if (racing) {
+        const t = rv.currentTime;
+        light(t > 0 || !rv.paused ? raceIndex(t) : -1);
+        const st = stageAt(t);
+        if (st !== stage) { stage = st; showStage(st === 17 ? "השלב האחרון!" : ""); }
+        if (!rv.paused) raf = requestAnimationFrame(tick);
+        return;
+      }
+      const t = v.currentTime;
+      let k = -1;
+      for (let i = 0; i < PANDEIRO_TIMES.length; i++) { if (PANDEIRO_TIMES[i] <= t) k = i; else break; }
+      light(k);
       if (!v.paused) raf = requestAnimationFrame(tick);
     }
-    ["play", "seeked", "timeupdate"].forEach((ev) => v.addEventListener(ev, () => { cancelAnimationFrame(raf); tick(); }));
+    ["play", "seeked", "timeupdate"].forEach((ev) => { v.addEventListener(ev, tick); rv.addEventListener(ev, tick); });
 
-    // competition: loops the fast part of the video (5 full 1-2-3-2 rounds) and every 10 seconds plays it 5 BPM faster
-    const BASE_BPM = 80, LOOP_A = 6.567, LOOP_B = 14.067, MAX_BPM = 160;
     const raceBtn = $("#pd-race", root), stageBox = $(".pd-stage", root);
-    let raceTimer = null, stage = 0, racing = false;
-    const setRate = (r) => { v.playbackRate = r; try { v.preservesPitch = true; v.webkitPreservesPitch = true; } catch (e) {} };
     function showStage(extra) {
       stageBox.hidden = false;
       stageBox.innerHTML = `<b>שלב ${stage}</b><span><bdi>${BASE_BPM + (stage - 1) * 5} BPM</bdi></span>${extra ? `<span>${extra}</span>` : ""}`;
       stageBox.classList.remove("pop"); void stageBox.offsetWidth; stageBox.classList.add("pop");
     }
-    function stopRace() {
-      racing = false; clearInterval(raceTimer); raceTimer = null;
-      v.pause(); setRate(1);
+    function stopRace(done) {
+      racing = false; rv.pause(); rv.hidden = true; v.hidden = false; stageBox.hidden = !done;
+      if (done) stageBox.innerHTML = `<b>כל הכבוד!</b><span>סיימתם את כל השלבים</span>`;
       raceBtn.innerHTML = `${ICON.play}<span>תחרות: כל 10 שניות מהר יותר</span>`;
+      light(-1);
     }
-    v.addEventListener("ended", () => { if (racing) { v.currentTime = LOOP_A; v.play().catch(() => {}); } });
-    v.addEventListener("pause", () => { if (racing && !v.ended && v.currentTime < LOOP_B - 0.05) stopRace(); });
+    rv.addEventListener("ended", () => stopRace(true));
     raceBtn.addEventListener("click", () => {
       if (racing) { stopRace(); return; }
-      racing = true; stage = 1; setRate(1); showStage();
-      v.currentTime = LOOP_A; v.play().catch(() => {});
+      v.pause(); v.hidden = true; rv.hidden = false;
+      racing = true; stage = 0;
+      try { rv.currentTime = 0; } catch (e) {}
+      rv.play().catch(() => {});
+      tick();
       raceBtn.innerHTML = `${ICON.stop}<span>עצירת התחרות</span>`;
-      raceTimer = setInterval(() => {
-        const bpm = BASE_BPM + stage * 5;
-        if (bpm > MAX_BPM) { clearInterval(raceTimer); showStage("הגעתם לשלב האחרון!"); return; }
-        stage++; setRate(bpm / BASE_BPM); showStage();
-      }, 10000);
     });
   }
 
   function videoSection(u) {
     if (!u.videoUrl) return "";
     if (u.videoUrl === PANDEIRO_VIDEO) return `<section class="panel video-panel"><h2>${esc(u.videoTitle || "סרטון")}</h2>${u.videoText ? `<p class="lead">${esc(u.videoText)}</p>` : ""}
-      <div class="pd-wrap">${videoEmbed(u.videoUrl).replace('<video', '<div class="pd-stage" hidden></div><video')}${pandeiroGuide()}</div>
+      <div class="pd-wrap">${videoEmbed(u.videoUrl).replace('<video', '<div class="pd-stage" hidden></div><video class="pd-race-video" hidden playsinline preload="none" poster="uploads/pandeiro2-poster.jpg" src="uploads/pandeiro2-race.mp4"></video><video')}${pandeiroGuide()}</div>
       <div class="row stretch" style="margin-top:14px"><button class="btn big" type="button" id="pd-race">${ICON.play}<span>תחרות: כל 10 שניות מהר יותר</span></button></div>
       ${u.videoCredit ? `<p class="credit-line">${bidi(u.videoCredit)}</p>` : ""}</section>`;
     return `<section class="panel video-panel"><h2>${esc(u.videoTitle || "סרטון")}</h2>${u.videoText ? `<p class="lead">${esc(u.videoText)}</p>` : ""}

@@ -405,6 +405,7 @@ details summary { color: var(--gold-soft); }
 .video-frame.wide { aspect-ratio: 16 / 9; }
 .video-frame.local { max-width: 520px; }
 .video-frame.local video { display: block; width: 100%; height: auto; }
+.video-frame.local video[hidden] { display: none; }
 .credit-line { margin: 10px 0 0; font-size: 13px; color: var(--text-dim); text-align: center; }
 /* pandeiro guide next to the video (video on the right, guide on the left) */
 .pd-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
@@ -431,3 +432,4 @@ details summary { color: var(--gold-soft); }
 .pd-hand-line path { stroke: #a87650; stroke-width: 1.2; fill: none; stroke-linecap: round; }
 .pd-nail ellipse { fill: #f6dcc6; }
 .pd-hold { margin: 8px 0 0; text-align: center; font-weight: 700; color: var(--gold); }
+.pd-band { fill: #222; }
