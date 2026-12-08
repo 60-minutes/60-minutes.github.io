@@ -1281,7 +1281,7 @@
         <h2 class="step-h"><span class="num">1</span>נגנו חופשי</h2>
         <p class="lead">לחצו על הקלידים של המטלופון: הנמוך משמאל, הגבוה מימין. יש רק חמישה צלילים, ולכן אי אפשר לטעות. כל צירוף נשמע טוב.</p>
         <div class="xylo" id="xylo">
-          ${NOTES.map((x, i) => `<button type="button" data-i="${i}" style="height:${178 - i * 14}px">${x.n}<small>צליל ${i + 1}</small></button>`).join("")}
+          ${NOTES.map((x, i) => `<button type="button" data-i="${i}" style="aspect-ratio:10 / ${34 - i * 2.7}">${x.n}<small>צליל ${i + 1}</small></button>`).join("")}
         </div>
         <div class="step-label quiet">רוצים ליווי?<small>בחרו סגנון ולחצו "הפעילו ליווי"</small></div>
         <div class="chips" id="cul" style="margin-bottom:12px"><button class="chip on" type="button" data-c="china">סין</button><button class="chip" type="button" data-c="congo">קונגו</button><button class="chip" type="button" data-c="guatemala">גוואטמלה</button></div>
