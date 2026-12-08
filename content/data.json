@@ -63,10 +63,10 @@
       "videoUrl": "uploads/pandeiro2.mp4",
       "videoCredit": "הסרטון: Ricardo Perez",
       "mix": {
-        "surdo": 300,
-        "bass": 75,
-        "engine": 100,
-        "agogo": 100,
+        "surdo": 200,
+        "bass": 5,
+        "engine": 25,
+        "agogo": 0,
         "harmony": 35
       },
       "aboutComposer": "הסמבה צמחה בברזיל (ובעיקר בריו דה ז'ניירו) ממיזוג בין מסורות הקצב האפרו-ברזילאיות לבין השפעות אירופיות. בתהלוכות הקרנבל מובילה את המקצב ה-Bateria - תזמורת כלי הקשה רחבה הפועלת כגוף אחד.",
@@ -318,9 +318,6 @@
     "shaker": "",
     "cowbell": "",
     "engine": "",
-    "pandeiro-thumb": "",
-    "pandeiro-tips": "",
-    "pandeiro-heel": "",
     "agogo-hi": "",
     "agogo-lo": "",
     "claves": "",
@@ -335,6 +332,9 @@
     "count-2": "",
     "count-3": "",
     "count-4": "",
-    "count-5": ""
+    "count-5": "",
+    "pandeiro-heel": "",
+    "pandeiro-thumb": "",
+    "pandeiro-tips": ""
   }
 }
