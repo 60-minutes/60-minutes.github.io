@@ -376,12 +376,20 @@
       const a = (k / 10) * Math.PI * 2 + 0.3, x = 100 + Math.cos(a) * 88, y = 100 + Math.sin(a) * 88;
       return `<rect x="${(x - 7).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="14" height="8" rx="3" fill="#9a968e" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
     }).join("");
-    const spot = (cx, cy, color, n, cls) => `<g class="pd-spot ${cls}"><circle cx="${cx}" cy="${cy}" r="21" fill="${color}"/><text x="${cx}" y="${cy + 8}" text-anchor="middle">${n}</text></g>`;
+    const spot = (cx, cy, color, n, cls) => `<g class="pd-spot ${cls}"><circle cx="${cx}" cy="${cy}" r="16" fill="${color}"/><text x="${cx}" y="${cy + 6.5}" text-anchor="middle">${n}</text></g>`;
     return `<div class="pd-guide" aria-label="איפה מכים על הפנדרו">
-      <svg viewBox="0 0 200 200" role="img">
+      <svg viewBox="-12 -8 224 226" role="img">
+        <g class="pd-hand" transform="translate(44.6 170.9) rotate(38)">
+          <rect x="-24" y="2" width="9" height="30" rx="4.5" transform="rotate(25 -20 17)"/><rect x="-13" y="4" width="9" height="34" rx="4.5"/>
+          <rect x="-3" y="6" width="9" height="34" rx="4.5"/><rect x="7" y="4" width="8.5" height="30" rx="4.25"/>
+          <ellipse cx="2" cy="26" rx="22" ry="17"/>
+        </g>
         <circle cx="100" cy="100" r="94" fill="#2a2620" stroke="#E5A93C" stroke-width="3"/>${jingles}
         <circle cx="100" cy="100" r="78" fill="#F2EEE6"/>
-        ${spot(70, 62, "#E0263A", 3, "s3")}${spot(58, 110, "#2f6fd6", 1, "s1")}${spot(96, 140, "#2e9d55", 2, "s2")}
+        ${spot(148, 58, "#2e9d55", 2, "s2")}${spot(140, 95, "#2f6fd6", 1, "s1")}${spot(155, 124, "#E0263A", 3, "s3")}
+        <g class="pd-hand" transform="translate(44.6 170.9) rotate(38)" aria-label="יד שמאל אוחזת בתוף">
+          <rect x="-18" y="-24" width="11" height="40" rx="5.5" transform="rotate(12 -12 14)"/>
+        </g>
       </svg>
       <ol class="pd-steps"><li><b>1</b> אגודל</li><li><b>2</b> קצות האצבעות</li><li><b>3</b> עקב כף היד</li><li><b>2</b> קצות האצבעות</li></ol>
     </div>`;

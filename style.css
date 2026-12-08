@@ -411,7 +411,7 @@ details summary { color: var(--gold-soft); }
 .pd-wrap .video-frame.local { max-width: none; margin: 0; }
 .pd-guide svg { display: block; width: 100%; max-width: 260px; margin-inline: auto; }
 .pd-spot circle { transition: transform .08s, filter .08s; transform-box: fill-box; transform-origin: center; opacity: .55; }
-.pd-spot text { font-family: var(--font-display); font-weight: 700; font-size: 22px; fill: #fff; pointer-events: none; }
+.pd-spot text { font-family: var(--font-display); font-weight: 700; font-size: 18px; fill: #fff; pointer-events: none; }
 .pd-spot.on circle { opacity: 1; transform: scale(1.25); filter: drop-shadow(0 0 8px #E5A93C); }
 .pd-steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--text-dim); }
 .pd-steps li { padding: 4px 8px; border-radius: 10px; }
@@ -426,3 +426,4 @@ details summary { color: var(--gold-soft); }
 .pd-stage span { font-size: 13px; color: #F2EEE6; }
 .pd-stage.pop { animation: countpop .35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .pd-stage.pop { animation: none; } }
+.pd-hand ellipse, .pd-hand rect { fill: #d9a77c; stroke: #9c6f4b; stroke-width: 1.2; }
