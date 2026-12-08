@@ -90,13 +90,29 @@
       const t = Math.max(ctx.currentTime, o.when || 0);
       const src = ctx.createBufferSource();
       src.buffer = buf;
-      src.playbackRate.value = o.rate || 1;
+      const rate = o.rate || 1;
+      src.playbackRate.value = rate;
+      // played phrasing (all on the recording's own playback rate, no oscillator):
+      // scoop = slide up into the note from below, vib = a late, gentle vibrato
+      if (o.scoop) {
+        src.playbackRate.setValueAtTime(rate * Math.pow(2, -o.scoop / 12), t);
+        src.playbackRate.exponentialRampToValueAtTime(rate, t + (o.scoopTime || 0.06));
+      }
+      if (o.vib && o.dur && o.dur > o.vib.delay + 0.15) {
+        const len = o.dur - o.vib.delay, n = 64, curve = new Float32Array(n);
+        for (let k = 0; k < n; k++) {
+          const x = k / (n - 1), depth = o.vib.depth * Math.min(1, x * 2.5);
+          curve[k] = rate * Math.pow(2, depth * Math.sin(2 * Math.PI * o.vib.rate * x * len) / 12);
+        }
+        src.playbackRate.setValueCurveAtTime(curve, t + o.vib.delay, len);
+      }
       const g = ctx.createGain();
       const vol = o.gain == null ? 1 : o.gain;
-      g.gain.value = vol;
+      if (o.attack) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + o.attack); }
+      else g.gain.value = vol;
       src.connect(g);
       g.connect(master);
-      src.start(t);
+      src.start(t, o.offset || 0);
       if (o.dur) {
         const rel = o.release || 0.08;
         g.gain.setValueAtTime(vol, t + o.dur);
@@ -308,7 +324,7 @@
     $$(".strip button", app).forEach((b) => {
       b.addEventListener("pointerdown", () => {
         const g = b.dataset.g;
-        Sound.preload(g === "takefive" ? ["piano"] : g === "pentatonic" ? ["vib"] : g === "bumblebee" ? ["solo-vln"] : g === "beethoven" ? ["perc:b5-motif1-long"] : []);
+        Sound.preload(g === "takefive" ? ["piano", "vib"] : g === "pentatonic" ? ["vib"] : g === "bumblebee" ? ["solo-vln"] : g === "beethoven" ? ["perc:b5-motif1-long"] : []);
         if (SIGNATURE[g]) SIGNATURE[g](Sound.now() + 0.02);
         b.classList.add("hit");
         setTimeout(() => b.classList.remove("hit"), 140);
@@ -904,7 +920,7 @@
 
   /* ---------- 4. Take Five: meter machine + 3+2 dodge ---------- */
   GAMES.takefive = function (root) {
-    Sound.preload(["piano", "clar", "vc-pizz", "vln-pizz", "vc-spic", "perc:count-1", "perc:count-2", "perc:count-3", "perc:count-4", "perc:count-5", "perc:ride", "perc:surdo-soft", "perc:snare-tap", "perc:claves", "perc:shaker", "perc:surdo", "perc:woodblock-lo"]);
+    Sound.preload(["piano", "clar", "vib", "vc-pizz", "vln-pizz", "vc-spic", "perc:count-1", "perc:count-2", "perc:count-3", "perc:count-4", "perc:count-5", "perc:ride", "perc:surdo-soft", "perc:snare-tap", "perc:claves", "perc:shaker", "perc:surdo", "perc:woodblock-lo"]);
     const KEY = "yom_muzikali_meter_phrases_v3";
     const NAME = { 5: "five", 4: "four", 3: "three" };
     const ACC = { 5: [0, 3], 4: [0, 2], 3: [0] };
@@ -1022,6 +1038,54 @@
       [[0, 58, 6], [6, 65, 0.5], [6.5, 66, 0.5], [7, 65, 0.5], [7.5, 63, 0.5], [8, 61, 2]],
       [[0, 63, 6]].concat(TF_PICKUP)
     ];
+    // Lior's score (MuseScore, E minor), bars 13-16, looped: 4 bars of 5/4 = 20 beats.
+    // Right hand: [beat from the start of bar 13, note, length in beats, gain]
+    const TF_PHRASE = [
+      [0, 76, 0.5, 0.7], [0.5, 79, 0.6, 0.9], [1.5, 76, 0.5, 0.7], [2, 72, 0.6, 0.75], [3, 69, 0.5, 0.65], [3.5, 71, 0.5, 0.65], [4, 72, 0.5, 0.65], [4.5, 73, 0.5, 0.65],
+      [5, 74, 0.5, 0.7], [5.5, 78, 0.6, 0.9], [6.5, 74, 0.5, 0.7], [7, 71, 0.6, 0.75], [8, 67, 0.5, 0.65], [8.5, 69, 0.5, 0.65], [9, 70, 0.5, 0.65], [9.5, 71, 0.5, 0.65],
+      [10, 72, 0.5, 0.7], [10.5, 76, 0.6, 0.9], [11.5, 72, 0.5, 0.7], [12, 69, 0.6, 0.75], [13, 66, 0.5, 0.65], [13.5, 67, 0.5, 0.65], [14, 69, 0.5, 0.65], [14.5, 70, 0.5, 0.65],
+      [15, 71, 0.5, 0.65], [15.5, 70, 0.5, 0.65], [16, 71, 0.5, 0.65], [16.5, 72, 0.5, 0.65], [17, 74, 0.9, 0.75], [18, 74, 0.5, 0.65], [18.5, 73, 0.5, 0.65], [19, 74, 0.5, 0.65], [19.5, 75, 0.5, 0.65]
+    ];
+    // Left hand, per bar: [beat in the bar, notes, length in beats]
+    const lh = (root, ch, b3, b4) => [[0, [root], 0.45], [0.5, ch, 0.4], [1.5, [root], 0.45], [2, ch, 0.4], [3, b3, 0.9], [4, b4, 0.45]];
+    const TF_LH = [
+      lh(48, [55, 64], [54], [57]),
+      lh(47, [54, 62], [52], [55]),
+      lh(45, [52, 60], [50], [54]),
+      lh(43, [50, 59], [50, 54, 59], [55])
+    ];
+    // Played the way Paul Desmond plays it on the Dave Brubeck Quartet record: measured note by note
+    // from Lior's recording (0:37-0:44, 168 BPM). Per score position: [timing vs the beat in beats
+    // (+ = late), how long the note really sounds in beats, loudness in dB, scoop up into the note in semitones]
+    const TF_PERF = {
+      0: [-0.18, 0.68, -6, 0], 0.5: [0.16, 0.62, -4, 0], 1.5: [-0.11, 0.62, -8, 0], 2: [0.06, 0.48, -6.7, 0],
+      3: [0.12, 0.45, -7.5, 0], 3.5: [0.07, 0.34, -5.3, 0], 4: [-0.04, 0.59, -6.9, 0], 4.5: [0.08, 0.31, -11, 0.9],
+      5: [0.03, 0.68, -7, 0.15], 5.5: [0.2, 0.28, -4, 0], 6.5: [0.04, 0.34, -6.6, 0], 7: [0.04, 0.39, -3.9, 0],
+      8: [0, 0.48, -4.2, 0], 8.5: [0.06, 0.48, -6.6, 0], 9: [0.06, 0.45, -1.1, 0], 9.5: [0.01, 0.48, -1, 0],
+      10: [0.01, 0.59, -4.6, 0], 10.5: [0.18, 0.45, 0, 0], 11.5: [-0.2, 0.59, -5.9, 0], 12: [-0.03, 0.98, -7, 0],
+      13: [-0.02, 0.39, -1.7, 0], 13.5: [0.08, 0.3, -9, 0], 14: [-0.01, 0.59, -5.2, 0.2], 14.5: [0.05, 0.45, -1.9, 0],
+      15: [0, 0.62, -1.1, 0.2], 15.5: [0.11, 0.45, -6.2, 0], 16: [-0.05, 0.69, -2.7, 0.2], 16.5: [0.01, 0.45, -3.5, 0],
+      17: [0.01, 0.67, -4.4, 0], 18: [-0.15, 0.7, -4, 0], 18.5: [0.08, 0.4, -6, 0], 19: [0.05, 0.45, -3.5, 0], 19.5: [0.08, 0.45, -2.5, 0]
+    };
+    const rnd = (a) => (Math.random() * 2 - 1) * a;
+    const sw = (pos) => { const f = pos % 1; return pos - f + (f === 0.5 ? 0.58 : f); }; // the left hand's light swing
+    function phraseBeat(cb, t, bd) {
+      TF_PHRASE.forEach(([pos, n]) => {
+        const [dev, len, db] = TF_PERF[pos];
+        const at = pos + dev;
+        if (Math.max(0, Math.floor(at)) !== cb) return; // the beat that schedules it
+        // a tiny difference every time round the loop, like a live player
+        const on = t + (at - cb + rnd(0.02)) * bd;
+        // vibraphone: short notes are damped with the pedal off, longer ones are let ring a little
+        const ring = len >= 0.6;
+        Sound.note("vib", n, { when: on, gain: 0.85 * Math.pow(10, (db * 0.6 + rnd(0.8)) / 20), dur: Math.max(0.08, len * bd + (ring ? 0.15 : 0)), release: ring ? 0.35 : 0.07 });
+      });
+      const bar = Math.floor(cb / 5), beat = cb % 5;
+      TF_LH[bar].forEach(([pos, notes, len]) => {
+        if (pos < beat || pos >= beat + 1) return;
+        notes.forEach((n) => Sound.note("piano", n, { when: t + (sw(pos) - beat) * bd + rnd(0.006), gain: (notes.length > 1 ? 0.28 : 0.48) * (1 + rnd(0.1)), dur: len * bd, release: 0.08 }));
+      });
+    }
     const swing = (pos) => { const f = pos % 1, w = pos - f; return w + (f === 0.5 ? 2 / 3 : f === 0.25 ? 1 / 3 : f === 0.75 ? 5 / 6 : f); };
     function melodyBeat(notes, beat, t, bd) {
       notes.forEach(([e, n, len]) => {
@@ -1051,14 +1115,11 @@
       atTime(t, () => $$("#beats .beat", root).forEach((b, k) => b.classList.toggle("now", k === beat)));
       if (mode === "custom") return bd;
       if (mode === "takefive" && meter === 5) {
-        // the 3+2 vamp: Ebm for 3 beats, Bbm7 for 2, with the famous melody on top
-        if (beat === 0) { piano([54, 58, 61], t, 0.34, bd * 0.9); Sound.note("vc-pizz", 39, { when: t, gain: 0.8 }); }
-        if (beat === 1) piano([54, 58, 61], t + bd * 2 / 3, 0.26, bd * 0.3);
-        if (beat === 3) { piano([53, 56, 61], t, 0.34, bd * 1.6); Sound.note("vc-pizz", 46, { when: t, gain: 0.75 }); }
+        // the left hand of the score plays the 3+2 vamp
         Sound.perc("ride", { when: t, gain: acc ? 0.26 : 0.18 });
         if (beat === 1 || beat === 3) Sound.perc("ride", { when: t + bd * 2 / 3, gain: 0.13 });
         if (acc) Sound.perc("surdo-soft", { when: t, gain: 0.45 });
-        melodyBeat(bar === 0 ? TF_PICKUP : TF_A[(bar - 1) % 8], beat, t, bd);
+        phraseBeat((bar % 4) * 5 + beat, t, bd);
       } else if (mode === "tension") {
         const line = meter === 5 ? [55, 55, 58, 60, 55] : meter === 4 ? [55, 58, 60, 58] : [55, 58, 60];
         Sound.note("vln-pizz", line[beat], { when: t, gain: acc ? 0.75 : 0.45 });
