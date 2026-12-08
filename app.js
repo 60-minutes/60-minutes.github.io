@@ -946,24 +946,26 @@
     root.innerHTML = `
       <section class="panel">
         <h2>משקלים במילים</h2>
-        <p class="lead">בחרו מנגינה ב-5/4 ולחצו "הפעילו". קודם סופרים יחד תיבה אחת, ואז המוזיקה נכנסת. מחאו כף על הפעימות המודגשות. אפשר גם לכתוב מילים משלכם.</p>
-        <div class="chips" id="modes" style="margin-bottom:14px">
-          <button class="chip on" type="button" data-m="takefive">Take Five - המנגינה המפורסמת</button>
-          <button class="chip" type="button" data-m="tension">משימה בלתי אפשרית - מנגינת מתח</button>
+        <p class="lead">סופרים עד 5 עם מנגינה אמיתית. קודם סופרים יחד תיבה אחת, ואז המוזיקה נכנסת.</p>
+        <div class="step-label"><span class="num">1</span>בחרו מנגינה</div>
+        <div class="seg" id="modes" role="group" aria-label="בחירת מנגינה">
+          <button class="on" type="button" data-m="takefive" aria-pressed="true"><b>Take Five</b><small>המנגינה המפורסמת</small></button>
+          <button type="button" data-m="tension" aria-pressed="false"><b>משימה בלתי אפשרית</b><small>מנגינת מתח</small></button>
         </div>
-        <label class="slider sub" style="margin-bottom:14px"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
+        <div class="step-label"><span class="num">2</span>בחרו מהירות</div>
+        <label class="slider sub"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
           <input type="range" id="bpm" min="70" max="200" value="150">
           <span class="ends"><span>איטי</span><span>מהיר</span></span></label>
+        <div class="step-label"><span class="num">3</span>הפעילו וספרו יחד<small>הפעימות המודגשות הן 1 ו-4</small></div>
         <div class="countin" id="countin" aria-live="polite" hidden></div>
-        <div class="beats" id="beats" style="margin-bottom:12px"></div>
+        <div class="beats" id="beats" style="margin-bottom:14px"></div>
+        <button class="btn big" type="button" id="toggle">${ICON.play}<span>הפעילו</span></button>
+        <div class="step-label"><span class="num">4</span>מחאו כף על הדגשים<span class="badge" style="margin-inline-start:auto">ניקוד: <span id="score">0</span></span></div>
+        <button class="btn big tap" type="button" id="tap">מחאו כאן על הדגש</button>
+        <div class="step-label quiet">מילים לספירה<small>לבחירה, או לכתוב משלכם</small></div>
         <div class="chips" id="phr" style="margin-bottom:12px"></div>
-        <details class="sub" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:700;min-height:32px">כתיבת משפט משלכם</summary>
+        <details class="sub"><summary style="cursor:pointer;font-weight:700;min-height:32px">כתיבת משפט משלכם</summary>
           <div class="syl" id="syl" style="margin-top:10px"></div></details>
-        <div class="row stretch" style="margin-bottom:12px">
-          <button class="btn" type="button" id="toggle">${ICON.play}<span>הפעילו</span></button>
-          <span class="badge" style="flex:0 0 auto">ניקוד: <span id="score">0</span></span>
-        </div>
-        <button class="btn big ghost" type="button" id="tap" style="min-height:84px">מחאו כאן על הדגש</button>
       </section>
       <section class="panel">
         <h2>התחמקות בקצב 3+2</h2>
@@ -992,7 +994,7 @@
       $("#phr", root).innerHTML = phrases(meter).map((p, i) => `<button class="chip ${i === sel[meter] ? "on" : ""}" type="button" data-i="${i}">${esc(p.join(" "))}</button>`).join("");
       $$("#phr .chip", root).forEach((c) => c.addEventListener("click", () => { sel[meter] = Number(c.dataset.i); renderBeats(); }));
       $("#syl", root).innerHTML = Array.from({ length: meter }, (_, i) => `<input type="text" aria-label="פעימה ${i + 1}" placeholder="${i + 1}" value="${esc(w[i] || "")}">`).join("")
-        + `<button class="btn" type="button" id="add">הוספה</button>`;
+        + `<button class="btn ghost" type="button" id="add">הוספה</button>`;
       $("#add", root).addEventListener("click", () => {
         const vals = $$("#syl input", root).map((x, i) => x.value.trim() || String(i + 1));
         mine[meter] = (mine[meter] || []).concat([vals]);
