@@ -284,7 +284,7 @@
   function topbar(teacher) {
     const here = location.hash || "#/";
     const items = teacher
-      ? [["#/t", "פאנל המורה"]].concat(DATA.units.map((u) => ["#/t/u/" + u.id, u.shortName || u.studentTitle || u.title]), [["#/t/bingo", DATA.site.bingoLabel], ["#/", "דף התלמידים"]])
+      ? [["#/t", "פאנל המורה"]].concat(DATA.units.map((u) => ["#/t/u/" + u.id, u.shortName || u.studentTitle || u.title]), [["#/t/bingo", DATA.site.bingoLabel], ["#/", "כניסת תלמידים"]])
       : [["#/", "בית"]].concat(DATA.units.map((u) => ["#/u/" + u.id, u.shortName || u.studentTitle || u.title]), [["#/bingo", DATA.site.bingoLabel], ["#/t", DATA.site.teacherLink]]);
     const isHere = (h) => h === here || (h === "#/" && (here === "#" || here === "#/" || here === ""));
     const links = items.map(([h, l]) => `<a class="navlink${isHere(h) ? " here" : ""}" href="${h}"${isHere(h) ? ' aria-current="page"' : ""}>${bidi(l)}</a>`).join("");
