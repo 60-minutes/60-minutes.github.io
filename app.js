@@ -427,7 +427,6 @@
         ${posterHero()}
         <section class="hero hero-under-poster">
           <h1 class="sr-only">${esc(words[0])}</h1>
-          <p>${esc(s.tagline)}</p>
           <div class="strip" role="group" aria-label="השמעת צליל מכל תחנה">
             ${DATA.units.map((u, i) => `<button type="button" data-unit="${esc(u.gameType)}" data-g="${esc(u.gameType)}" aria-label="${esc(u.studentTitle || u.title)}: השמעת צליל">${i + 1}</button>`).join("")}
           </div>
