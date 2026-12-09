@@ -63,7 +63,7 @@ collections:
               - { name: "videoUrl", label: "סרטון: קובץ MP4 שהועלה, או קישור ליוטיוב / פייסבוק (ביוטיוב אפשר להוסיף &start=37&end=44 כדי לנגן רק קטע)", widget: "string", required: false }
               - { name: "videoCredit", label: "סרטון: קרדיט ליוצר", widget: "string", required: false }
               - name: "mix"
-                label: "מיקסר הבטריה (רק בסמבה): עוצמה של כל שכבה באחוזים, 100 = רגיל"
+                label: "מיקסר הַבָּטֶרִיָּה (רק בסמבה): עוצמה של כל שכבה באחוזים, 100 = רגיל"
                 widget: "object"
                 required: false
                 collapsed: true

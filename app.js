@@ -893,7 +893,7 @@
           <div class="beat"><span class="n">1</span><span class="w">רך</span></div>
           <div class="beat acc"><span class="n" dir="ltr">2!</span><span class="w">כבד</span></div>
         </div>
-        <button class="btn big" type="button" id="toggle">${ICON.play}<span>הפעילו את הבטריה</span></button>
+        <button class="btn big" type="button" id="toggle">${ICON.play}<span>הפעילו את הַבָּטֶרִיָּה</span></button>
       </section>`;
 
     const layers = { surdo: true, shaker: true, agogo: true, harmony: true };
@@ -981,8 +981,8 @@
     });
     const btn = $("#toggle", root);
     btn.addEventListener("click", () => {
-      if (loop.running) { loop.stop(); beats.forEach((b) => b.classList.remove("now")); btn.innerHTML = `${ICON.play}<span>הפעילו את הבטריה</span>`; }
-      else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הבטריה</span>`; }
+      if (loop.running) { loop.stop(); beats.forEach((b) => b.classList.remove("now")); btn.innerHTML = `${ICON.play}<span>הפעילו את הַבָּטֶרִיָּה</span>`; }
+      else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הַבָּטֶרִיָּה</span>`; }
     });
   };
 
