@@ -614,6 +614,3 @@ details summary { color: var(--gold-soft); }
 @media (prefers-reduced-motion: reduce) { .pz-screen.alarm, .pz-screen.alarm.hit, .pz-alert.show svg { animation: none; } }
 .pz-credit { contain: inline-size; margin: 16px 0 0; text-align: center; white-space: nowrap; font: 500 clamp(17px, 2.4vw, 23px)/1.4 Heebo, sans-serif; color: rgba(242, 238, 230, .8); }
 .pz-eyebrow { contain: inline-size; margin: 0 0 14px; text-align: center; white-space: nowrap; font: 600 clamp(15px, 1.9vw, 19px)/1.3 Heebo, sans-serif; color: #E5A93C; letter-spacing: .04em; }
-.pz-contact { contain: inline-size; margin: 6px 0 0; display: flex; justify-content: center; gap: 10px; white-space: nowrap; font: 400 clamp(14px, 1.7vw, 17px)/1.4 Heebo, sans-serif; color: rgba(242, 238, 230, .6); }
-.pz-contact a { color: inherit; text-decoration: none; border-bottom: 1px solid rgba(229, 169, 60, .35); }
-.pz-contact a:hover { color: #E5A93C; }

@@ -339,7 +339,6 @@
         <h2 class="pz-h"><span class="pz-60">60</span><span class="pz-min">דק׳</span></h2>
         <p class="pz-sub">המרוץ נגד הקצב</p>
         <p class="pz-credit">יוצרת האתר והמופע: ליאור טל</p>
-        <p class="pz-contact"><a href="tel:+972526994462" dir="ltr">052-6994462</a><span aria-hidden="true">·</span><a href="mailto:eldad.lior@gmail.com" dir="ltr">eldad.lior@gmail.com</a></p>
       </div>
       <div class="pz-screen">
         <div class="pz-top">
