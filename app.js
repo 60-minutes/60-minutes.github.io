@@ -1078,8 +1078,13 @@
           <button class="btn ghost" type="button" id="go-l">שמאלה</button>
         </div>
         <form class="lb-form sub" id="lb-form" hidden>
-          <label for="lb-name">כל הכבוד! הגעתם לשלב <b id="lb-stage"></b>. כתבו שם כדי להיכנס לטבלה:</label>
-          <div class="row"><input id="lb-name" type="text" maxlength="20" autocomplete="off" placeholder="השם שלכם"><button class="btn" type="submit">שמירה</button></div>
+          <p class="lb-title">כל הכבוד! הגעתם לשלב <b id="lb-stage"></b>. מלאו את הפרטים כדי להיכנס לטבלה:</p>
+          <div class="lb-fields">
+            <label>שם<input id="lb-name" type="text" maxlength="20" autocomplete="off" required></label>
+            <label>כיתה<input id="lb-class" type="text" maxlength="10" autocomplete="off" placeholder="למשל ה'2"></label>
+            <label>בית ספר<input id="lb-school" type="text" maxlength="30" autocomplete="off"></label>
+          </div>
+          <button class="btn" type="submit">שמירה בטבלה</button>
         </form>
         <div class="lb">
           <div class="row" style="justify-content:space-between;align-items:center"><h3>טבלת האלופים</h3><small class="muted">נשמרת במכשיר הזה</small></div>
@@ -1420,6 +1425,48 @@
     }
     let parts = [], streaks = [], shake = 0, lastAcc = -9, pop = 0, prevN = 0, tilt = 0, prevCarOff = 0;
     function burst(x, y, color, nP, sp) { for (let k = 0; k < nP; k++) { const a = Math.random() * Math.PI * 2, v = sp * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.5, life: 1, color }); } }
+    // the start screen: on a computer the four arrow keys, on a touch screen a finger that slides in four directions
+    const touchScreen = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+    function arrow(x, y, ang, size, color) {
+      cx.save(); cx.translate(x, y); cx.rotate(ang); cx.fillStyle = color; cx.beginPath();
+      cx.moveTo(0, -size * 0.5); cx.lineTo(size * 0.4, -size * 0.04); cx.lineTo(size * 0.15, -size * 0.04); cx.lineTo(size * 0.15, size * 0.46); cx.lineTo(-size * 0.15, size * 0.46); cx.lineTo(-size * 0.15, -size * 0.04); cx.lineTo(-size * 0.4, -size * 0.04); cx.closePath(); cx.fill(); cx.restore();
+    }
+    const DIRS = [["up", 0, 0, -1], ["right", Math.PI / 2, 1, 0], ["down", Math.PI, 0, 1], ["left", -Math.PI / 2, -1, 0]];
+    function controlsHelp(w) {
+      cx.fillStyle = "rgba(8,8,10,.8)"; cx.fillRect(0, 0, w, H);
+      cx.textAlign = "center"; cx.fillStyle = "#f3c977"; cx.font = "900 26px Heebo, sans-serif";
+      cx.fillText(touchScreen ? "החליקו עם האצבע" : "השתמשו בחצים", w / 2, 70);
+      const t = performance.now() / 1000, active = Math.floor(t / 0.9) % 4, ph = (t % 0.9) / 0.9;
+      if (!touchScreen) {
+        const k = Math.min(64, w / 7), gap = 10, cxm = w / 2, top = H / 2 - k - gap / 2 + 10;
+        const key = (x, y, d) => {
+          const on = DIRS[active][0] === d[0];
+          cx.fillStyle = on ? "rgba(229,169,60,.35)" : "rgba(229,169,60,.12)"; cx.strokeStyle = "#E5A93C"; cx.lineWidth = 2;
+          cx.beginPath(); if (cx.roundRect) cx.roundRect(x - k / 2, y, k, k, 12); else cx.rect(x - k / 2, y, k, k); cx.fill(); cx.stroke();
+          arrow(x, y + k / 2, d[1], k * 0.55, "#fff1c9");
+        };
+        key(cxm, top, DIRS[0]);
+        key(cxm - k - gap, top + k + gap, DIRS[3]); key(cxm, top + k + gap, DIRS[2]); key(cxm + k + gap, top + k + gap, DIRS[1]);
+      } else {
+        // four arrows around a finger that slides toward each of them in turn
+        const c0 = w / 2, c1 = H / 2 + 20, R = 92;
+        DIRS.forEach((d, q) => arrow(c0 + d[2] * R, c1 + d[3] * R, d[1], 42, q === active ? "#f3c977" : "rgba(229,169,60,.4)"));
+        const e = Math.sin(Math.PI * Math.min(1, ph * 1.4)) * 38, fx = c0 + DIRS[active][2] * e, fy = c1 + DIRS[active][3] * e;
+        // trail
+        cx.strokeStyle = "rgba(243,201,119,.35)"; cx.lineWidth = 10; cx.lineCap = "round";
+        cx.beginPath(); cx.moveTo(c0, c1); cx.lineTo(fx, fy); cx.stroke(); cx.lineCap = "butt";
+        // the fingertip touching the screen: a glowing touch ring and a fingerprint
+        cx.save(); cx.translate(fx, fy);
+        const rip = (t * 1.6) % 1;
+        cx.strokeStyle = `rgba(243,201,119,${0.6 * (1 - rip)})`; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, 0, 24 + rip * 22, 0, Math.PI * 2); cx.stroke();
+        const skin = cx.createRadialGradient(-5, -8, 2, 0, 0, 26); skin.addColorStop(0, "#fbe0c4"); skin.addColorStop(0.7, "#e9b48a"); skin.addColorStop(1, "#c98f63");
+        cx.shadowColor = "rgba(243,201,119,.8)"; cx.shadowBlur = 18;
+        cx.fillStyle = skin; cx.beginPath(); cx.ellipse(0, 0, 21, 26, 0, 0, Math.PI * 2); cx.fill(); cx.shadowBlur = 0;
+        cx.strokeStyle = "rgba(140,85,50,.45)"; cx.lineWidth = 1.4;
+        for (let q = 1; q <= 5; q++) { cx.beginPath(); cx.ellipse(0, 3, q * 3.4, q * 4.2, 0, Math.PI * 1.08, Math.PI * 1.92 + 0.6); cx.stroke(); }
+        cx.restore();
+      }
+    }
     function draw() {
       const w = cv.clientWidth, n = heard(), bd = bdNow;
       const dt = Math.max(0, Math.min(0.05, n - prevN)) || 0.016; prevN = n;
@@ -1783,11 +1830,11 @@
         cx.fillStyle = "#fff6e2"; cx.font = `900 ${sz}px Heebo, sans-serif`; cx.textAlign = "center";
         cx.fillText(msg, w / 2, 62); cx.restore();
       }
-      if (!running) {
+      if (!running && over) {
         cx.fillStyle = "rgba(10,10,12,.55)"; cx.fillRect(0, H / 2 - 44, w, 60);
         cx.fillStyle = "#F2EEE6"; cx.font = "800 21px Heebo, sans-serif"; cx.textAlign = "center";
-        cx.fillText(over ? `המשחק נגמר. ניקוד: ${dscore}` : "לחצו על התחילו", w / 2, H / 2 - 6);
-      }
+        cx.fillText(`המשחק נגמר. ניקוד: ${dscore}`, w / 2, H / 2 - 6);
+      } else if (!running) controlsHelp(w);
       raf = requestAnimationFrame(draw);
     }
     raf = requestAnimationFrame(draw);
@@ -1800,7 +1847,7 @@
     function lbDraw() {
       const list = lbLoad();
       $("#lb-list", root).innerHTML = list.length
-        ? list.map((r, q) => `<li class="${q === lastSaved ? "me" : ""}"><span class="lb-rank">${q + 1}</span><span class="lb-name">${esc(r.name)}</span><span class="lb-stage">שלב ${r.stage}</span><span class="lb-meta">${r.score} נק', ${r.coins} מטבעות, ${esc(LVL[r.lvl] || "")}</span></li>`).join("")
+        ? list.map((r, q) => `<li class="${q === lastSaved ? "me" : ""}"><span class="lb-rank">${q + 1}</span><span class="lb-name">${esc(r.name)}${r.cls ? `<small>, כיתה ${esc(r.cls)}</small>` : ""}${r.school ? `<small>, ${esc(r.school)}</small>` : ""}</span><span class="lb-stage">שלב ${r.stage}</span><span class="lb-meta">${r.score} נק', ${r.coins} מטבעות, ${esc(LVL[r.lvl] || "")}</span></li>`).join("")
         : `<li class="empty">עוד אין שיאים. שחקו וכתבו את השם שלכם בסוף.</li>`;
     }
     lbDraw();
@@ -1808,7 +1855,9 @@
     $("#lb-form", root).addEventListener("submit", (e) => {
       e.preventDefault();
       const name = $("#lb-name", root).value.trim().slice(0, 20); if (!name || !result) return;
-      const list = lbLoad(); const entry = Object.assign({ name, at: Date.now() }, result);
+      const cls = $("#lb-class", root).value.trim().slice(0, 10), school = $("#lb-school", root).value.trim().slice(0, 30);
+      try { localStorage.setItem(LB_KEY + "_school", school); } catch (err) {}
+      const list = lbLoad(); const entry = Object.assign({ name, cls, school, at: Date.now() }, result);
       list.push(entry);
       list.sort((a2, b2) => b2.stage - a2.stage || b2.score - a2.score || a2.at - b2.at);
       const keep = list.slice(0, 10); lastSaved = keep.indexOf(entry);
@@ -1819,6 +1868,8 @@
       running = false; over = true; dloop.stop(); dbtn.innerHTML = `${ICON.play}<span>שוב</span>`;
       result = { stage: shownStage, score: dscore, coins, lvl: diff };
       $("#lb-stage", root).textContent = shownStage; $("#lb-form", root).hidden = false;
+      $("#lb-name", root).value = ""; $("#lb-class", root).value = "";
+      try { $("#lb-school", root).value = localStorage.getItem(LB_KEY + "_school") || ""; } catch (err) {} // the school stays filled in for the next child
       $("#lb-name", root).focus({ preventScroll: true });
     }
     dbtn.addEventListener("click", () => {

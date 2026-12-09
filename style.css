@@ -520,8 +520,11 @@ details summary { color: var(--gold-soft); }
 
 /* road game leaderboard (kept on the device) */
 .lb-form { margin-top: 14px; }
-.lb-form label { display: block; margin-bottom: 10px; font-weight: 500; }
-.lb-form input { flex: 1 1 160px; min-height: 44px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(0, 0, 0, .35); color: var(--text); padding: 0 14px; font: inherit; }
+.lb-form .lb-title { margin: 0 0 10px; font-weight: 500; }
+.lb-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.lb-fields label { display: grid; gap: 4px; font-size: 14px; color: var(--text-dim); }
+.lb .lb-name small { font-weight: 400; color: var(--text-dim); }
+.lb-form input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(0, 0, 0, .35); color: var(--text); padding: 0 14px; font: inherit; }
 .lb { margin-top: 16px; }
 .lb h3 { margin: 0; font-size: 18px; }
 .lb .muted { color: var(--text-dim); }
