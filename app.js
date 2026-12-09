@@ -1423,7 +1423,7 @@
       </div>`;
     const bars = $$("#xylo button", root);
     function flash(i, t) { atTime(t, () => { bars[i].classList.add("hit"); later(() => bars[i].classList.remove("hit"), 140); }); }
-    function sound(i, t) { Sound.note("vib", NOTES[i].m, { when: t, gain: 0.85 }); flash(i, t); }
+    function sound(i, t) { Sound.note("vib", NOTES[i].m, { when: t, gain: 0.85, dur: 0.75, release: 0.6 }); flash(i, t); } // rings, then fades softly so notes do not blur
     function sequence(seq, onDone) {
       const t0 = Sound.now() + 0.08;
       seq.forEach((n, k) => sound(n, t0 + k * 0.42));
