@@ -1010,7 +1010,7 @@
 
   /* ---------- 4. Take Five: meter machine + 3+2 dodge ---------- */
   GAMES.takefive = function (root) {
-    Sound.preload(["piano", "clar", "vib", "vc-pizz", "vln-pizz", "vc-spic", "perc:count-1", "perc:count-2", "perc:count-3", "perc:count-4", "perc:count-5", "perc:ride", "perc:surdo-soft", "perc:snare-tap", "perc:claves", "perc:shaker", "perc:surdo", "perc:woodblock-lo"]);
+    Sound.preload(["piano", "clar", "vib", "vc-pizz", "vln-pizz", "vc-spic", "perc:count-1", "perc:count-2", "perc:count-3", "perc:count-4", "perc:count-5", "perc:ride", "perc:surdo-soft", "perc:snare-tap", "perc:claves", "perc:shaker", "perc:surdo", "perc:woodblock-lo", "perc:ride-tip", "perc:ride-bell", "perc:snare-soft1", "perc:snare-soft2", "perc:snare-accent"]);
     const KEY = "yom_muzikali_meter_phrases_v3";
     const NAME = { 5: "five", 4: "four", 3: "three" };
     const ACC = { 5: [0, 3], 4: [0, 2], 3: [0] };
@@ -1077,7 +1077,7 @@
     function renderBeats() {
       const w = words();
       $("#beats", root).innerHTML = Array.from({ length: meter }, (_, i) =>
-        `<div class="beat ${ACC[meter].includes(i) ? "acc" : ""} ${meter === 5 && i === 3 ? "gap" : ""}"><span class="n">${i + 1}</span><span class="w">${esc(w[i] || "")}</span></div>`).join("");
+        `${meter === 5 && i === 3 ? '<div class="beat-spacer" aria-hidden="true"></div>' : ""}<div class="beat ${ACC[meter].includes(i) ? "acc" : ""}"><span class="n">${i + 1}</span><span class="w">${esc(w[i] || "")}</span></div>`).join("");
       $("#phr", root).innerHTML = phrases(meter).map((p, i) => `<button class="chip ${i === sel[meter] ? "on" : ""}" type="button" data-i="${i}">${esc(chipText(p))}</button>`).join("");
       $$("#phr .chip", root).forEach((c) => c.addEventListener("click", () => { sel[meter] = Number(c.dataset.i); renderBeats(); }));
       $("#syl", root).innerHTML = Array.from({ length: meter }, (_, i) => `<input type="text" aria-label="פעימה ${i + 1}" placeholder="${i + 1}" value="${esc(w[i] || "")}">`).join("")
@@ -1225,9 +1225,23 @@
       } else if (mode === "tension" && meter === 5) {
         // Mission Impossible in 5/4 (Lior's score, piano arr. Derek Feng), bars 1-14 in a loop, both hands as written
         miBeat((bar % 14) * 5 + beat, t, bd);
-        // a crisp click on every beat (the shaker swells in late and made the melody sound early)
+        // drums: the ride keeps a crisp pulse on every beat (the shaker swells in late and made the melody sound early),
+        // with a "spang-a-lang" off-beat on the tip, a bell every 4 bars, soft snare ghost notes,
+        // a snare accent now and then, and a small snare fill in the silent last bar that leads back to the top
+        const mb = bar % 14, off = t + bd / 2;
         Sound.perc("ride", { when: t, gain: acc ? 0.26 : 0.18 });
+        // the ride's extra off-beat notes change a little in every bar (beats that get an "and" after them)
+        const RIDE_OFF = [[1, 4], [1, 3, 4], [0, 1, 4], [1, 2, 4], [2, 4], [1, 4], [0, 2, 3], [1, 3], [1, 4], [0, 1, 2, 4], [3, 4], [1, 2], [0, 3, 4], [1]];
+        if (RIDE_OFF[mb].includes(beat)) Sound.perc("ride-tip", { when: off, gain: 0.1 + (mb % 3) * 0.02 });
+        if ((beat === 0 && mb % 4 === 0) || (beat === 3 && mb % 4 === 2)) Sound.perc("ride-bell", { when: t, gain: 0.2 });
         if (acc) Sound.perc("surdo-soft", { when: t, gain: 0.4 });
+        if (mb === 13) {
+          if (beat >= 3) { Sound.perc(beat === 3 ? "snare-soft1" : "snare-soft2", { when: t, gain: beat === 3 ? 0.16 : 0.24 }); Sound.perc("snare-soft2", { when: off, gain: beat === 3 ? 0.2 : 0.3 }); }
+        } else {
+          if (beat === 2) Sound.perc(mb % 2 ? "snare-soft1" : "snare-soft2", { when: off, gain: 0.09 }); // ghost note
+          if (mb % 4 === 3 && (beat === 3 || beat === 4)) Sound.perc("snare-accent", { when: beat === 3 ? t : off, gain: 0.3 });
+          if (mb % 4 === 1 && beat === 1) Sound.perc("snare-accent", { when: off, gain: 0.22 });
+        }
       } else if (mode === "tension") {
         const line = meter === 5 ? [55, 55, 58, 60, 55] : meter === 4 ? [55, 58, 60, 58] : [55, 58, 60];
         Sound.note("vln-pizz", line[beat], { when: t, gain: acc ? 0.75 : 0.45 });

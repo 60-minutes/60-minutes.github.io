@@ -476,4 +476,4 @@ details summary { color: var(--gold-soft); }
 }
 .btn.tap:hover { background: var(--gold-dim); box-shadow: none; }
 .btn.tap:active { background: var(--gold-dim); border-style: solid; }
-.beat.gap { margin-inline-start: 14px; } /* 3 + 2: a small space between beat 3 and beat 4 */
+.beat-spacer { flex: 1 1 0; max-width: 96px; } /* 3 + 2: an empty box-wide space between beat 3 and beat 4 */

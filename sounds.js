@@ -134,6 +134,11 @@ window.SAMPLES = {
   "triangle": "sounds/triangle.mp3",
   "cymbal": "sounds/cymbal.mp3",
   "timpani": "sounds/timpani.mp3",
+  "ride-tip": "sounds/ride-tip.mp3",
+  "ride-bell": "sounds/ride-bell.mp3",
+  "snare-soft1": "sounds/snare-soft1.mp3",
+  "snare-soft2": "sounds/snare-soft2.mp3",
+  "snare-accent": "sounds/snare-accent.mp3",
   "gong": "sounds/gong.mp3",
   "finger-cymbal": "sounds/finger-cymbal.mp3",
   "cymbal-choke": "sounds/cymbal-choke.mp3"
