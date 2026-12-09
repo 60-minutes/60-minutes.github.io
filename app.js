@@ -636,13 +636,21 @@
     $$("#moods .choice", root).forEach((b) => b.addEventListener("click", () => {
       $$("#moods .choice", root).forEach((x) => x.classList.toggle("on", x === b));
       Sound.stopAll();
+      runIdle();
       MOODS[b.dataset.mood](Sound.now() + 0.05);
     }));
 
-    $("#run", root).addEventListener("click", () => {
+    // the same button plays and stops "the run"
+    const runBtn = $("#run", root);
+    let runTimer = 0;
+    function runIdle() { clearTimeout(runTimer); runBtn.innerHTML = `${ICON.play}<span>השמיעו את הריצה</span>`; runBtn.dataset.on = ""; }
+    runBtn.addEventListener("click", () => {
       $$("#moods .choice", root).forEach((x) => x.classList.remove("on"));
       Sound.stopAll();
+      if (runBtn.dataset.on) { runIdle(); return; }
       clip("b5-run", Sound.now() + 0.05, { gain: 1 });
+      runBtn.dataset.on = "1"; runBtn.innerHTML = `${ICON.stop}<span>עצרו את הריצה</span>`;
+      clearTimeout(runTimer); runTimer = setTimeout(runIdle, 13731);
     });
 
     // excerpts that start exactly where a motif starts (bar 1, bar 3 or bar 6) and end only after a complete motif
