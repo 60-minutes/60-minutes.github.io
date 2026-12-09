@@ -1026,7 +1026,7 @@
 
   /* ---------- 4. Take Five: meter machine + 3+2 dodge ---------- */
   GAMES.takefive = function (root) {
-    Sound.preload(["piano", "clar", "vib", "vc-pizz", "vln-pizz", "vc-spic", "perc:count-1", "perc:count-2", "perc:count-3", "perc:count-4", "perc:count-5", "perc:ride", "perc:surdo-soft", "perc:snare-tap", "perc:claves", "perc:shaker", "perc:surdo", "perc:woodblock-lo", "perc:ride-tip", "perc:ride-bell", "perc:snare-soft1", "perc:snare-soft2", "perc:snare-accent"]);
+    Sound.preload(["piano", "clar", "vib", "vc-pizz", "vln-pizz", "vc-spic", "perc:count-1", "perc:count-2", "perc:count-3", "perc:count-4", "perc:count-5", "perc:ride", "perc:surdo-soft", "perc:snare-tap", "perc:claves", "perc:shaker", "perc:surdo", "perc:woodblock-lo", "perc:ride-tip", "perc:ride-bell", "perc:finger-cymbal", "perc:snare-soft1", "perc:snare-soft2", "perc:snare-accent"]);
     const KEY = "yom_muzikali_meter_phrases_v3";
     const NAME = { 5: "five", 4: "four", 3: "three" };
     const ACC = { 5: [0, 3], 4: [0, 2], 3: [0] };
@@ -1066,16 +1066,24 @@
       </section>
       <section class="panel">
         <h2>נסיעה בקצב 3+2</h2>
-        <p class="lead">המכשולים על הכביש מגיעים בדיוק על הפעימות המודגשות, 1 ו-4. החליפו נתיב על הפעימה כדי לעבור אותם: כפתורי ימינה ושמאלה, החיצים במקלדת, או לחיצה על צד המסך.</p>
+        <p class="lead">המכשולים על הכביש מגיעים בדיוק על הפעימות המודגשות, 1 ו-4. החליפו נתיב, קפצו מעל מחסום נמוך או התכופפו מתחת לשער, בדיוק על הפעימה. על כל קפיצה והתכופפות מקבלים מטבע. במחשב: ארבעת החצים. בטלפון ובאייפד: מחליקים את האצבע על המסך ימינה, שמאלה, למעלה או למטה.</p>
         <div class="row" style="justify-content:space-between;margin-bottom:10px">
           <div class="chips" id="lvl"><button class="chip on" type="button" data-d="easy">קל</button><button class="chip" type="button" data-d="med">בינוני</button><button class="chip" type="button" data-d="fast">מהיר</button></div>
-          <span class="row"><span class="badge">ניקוד: <span id="d-score">0</span></span><span class="badge">חיים: <span id="d-lives">3</span></span></span>
+          <span class="row"><span class="badge">ניקוד: <span id="d-score">0</span></span><span class="badge">מטבעות: <span id="d-coins">0</span></span><span class="badge">חיים: <span id="d-lives">3</span></span></span>
         </div>
         <canvas class="stage road3d" id="dodge" height="440" aria-label="משחק נסיעה בקצב"></canvas>
         <div class="row stretch" style="margin-top:12px">
           <button class="btn ghost" type="button" id="go-r">ימינה</button>
           <button class="btn" type="button" id="d-start">${ICON.play}<span>התחילו</span></button>
           <button class="btn ghost" type="button" id="go-l">שמאלה</button>
+        </div>
+        <form class="lb-form sub" id="lb-form" hidden>
+          <label for="lb-name">כל הכבוד! הגעתם לשלב <b id="lb-stage"></b>. כתבו שם כדי להיכנס לטבלה:</label>
+          <div class="row"><input id="lb-name" type="text" maxlength="20" autocomplete="off" placeholder="השם שלכם"><button class="btn" type="submit">שמירה</button></div>
+        </form>
+        <div class="lb">
+          <div class="row" style="justify-content:space-between;align-items:center"><h3>טבלת האלופים</h3><small class="muted">נשמרת במכשיר הזה</small></div>
+          <ol id="lb-list"></ol>
         </div>
       </section>`;
 
@@ -1300,6 +1308,11 @@
     let diff = "easy", running = false, rows = [], lives = 3, dscore = 0, dbeat = -1, raf = 0, over = false;
     let lane = 1, laneFrom = 1, laneT = -9, freeLast = 1, msg = "", msgT = -9, hurtT = -9, bdNow = 0.5;
     const laneLog = []; // [time, lane] of every lane change
+    // stages: every 10 seconds a new stage, 5 BPM faster; every 4 stages a new scenery
+    let stage = 1, shownStage = 1, bpmNow = 150, tStart = 0, stageT = -9;
+    // jump over low barriers, duck under gates; each one gives a coin
+    let jumpT = -9, duckT = -9, coins = 0, rowCount = 0, coinT = -9;
+    const actLen = () => Math.max(0.36, bdNow * 0.8);
     function size() { const r = window.devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); }
     size(); window.addEventListener("resize", size);
     $$("#lvl .chip", root).forEach((c) => c.addEventListener("click", () => { diff = c.dataset.d; $$("#lvl .chip", root).forEach((x) => x.classList.toggle("on", x === c)); }));
@@ -1309,9 +1322,16 @@
     const laneAt = (t) => { let l = 1; laneLog.forEach(([tt, ll]) => { if (tt <= t) l = ll; }); return l; };
 
     const dloop = makeLoop((i, t) => {
-      const bd = 60 / DIFF[diff].bpm; bdNow = bd;
+      if (t >= 0 && i === 0) { stage = 1; bpmNow = DIFF[diff].bpm; tStart = t; }
+      else if (t >= 0 && i % 5 === 0 && t - tStart >= stage * 10) {
+        // a new stage starts on the first beat of a bar
+        stage++; bpmNow += 5; const st = stage;
+        atTime(t, () => { shownStage = st; stageT = heard(); });
+      }
+      const bd = 60 / bpmNow; bdNow = bd;
       const beat = i % 5, bar = Math.floor(i / 5), acc = beat === 0 || beat === 3;
       if (t < 0) return bd;
+      rows.forEach((r) => { if (r.k === i) r.tb = t - lat(); }); // the exact time, now that this beat is scheduled
       if (bar === 0) {
         // one count-in bar, then the music comes in
         Sound.perc("count-" + (beat + 1), { when: t, gain: 1 });
@@ -1327,10 +1347,15 @@
       const k = i + AHEAD, kb = k % 5;
       if (running && k >= 10 && (kb === 0 || kb === 3)) {
         // the open lane always moves, so the player has to change lane on every 1 and 4
+        rowCount++;
+        if (rowCount > 3 && Math.random() < 0.3) {
+          rows.push({ k, tb: t + AHEAD * bd - lat(), type: Math.random() < 0.5 ? "jump" : "duck", lanes: [], done: false, ok: false });
+          return bd;
+        }
         const others = [0, 1, 2].filter((l) => l !== freeLast);
         const free = others[rand(others.length)];
         const blocked = DIFF[diff].block === 1 ? [freeLast] : [0, 1, 2].filter((l) => l !== free);
-        rows.push({ tb: t + AHEAD * bd - lat(), lanes: blocked.map((l) => ({ l, kind: rand(3) })), done: false, ok: false });
+        rows.push({ k, tb: t + AHEAD * bd - lat(), type: "lane", lanes: blocked.map((l) => ({ l, kind: rand(3) })), done: false, ok: false });
         freeLast = free;
       }
       return bd;
@@ -1343,6 +1368,56 @@
     // ---- the look: a night road in perspective, lit in gold, with a camera that follows the car ----
     const stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.2 + 0.2, tw: Math.random() * 6 }));
     const city = []; for (let x = -0.1; x < 1.1;) { const bw = 0.025 + Math.random() * 0.05; city.push({ x, w: bw, h: 0.25 + Math.random() * 0.75, lit: Array.from({ length: 10 }, () => Math.random() < 0.3) }); x += bw + 0.004; }
+    const THEMES = [
+      { name: "העיר בלילה", sky: ["#07070b", "#16110a", "#3a2a10"], glow: "229,169,60", ground: ["#0c0b0d", "#050506"], road: ["#141318", "#201e25"], edge: "229,169,60", lamp: "255,220,150", land: "city", stars: 1 },
+      { name: "מדבר בשקיעה", sky: ["#1a0b10", "#6e2a12", "#e27a2c"], glow: "255,150,60", ground: ["#3a1d0c", "#140904"], road: ["#1e1612", "#2b211b"], edge: "255,179,71", lamp: "255,200,130", land: "dunes", stars: 0.3, fx: "dust" },
+      { name: "יער מושלג", sky: ["#04080f", "#0e2030", "#3c6a80"], glow: "170,215,255", ground: ["#33414c", "#cbd8e1"], road: ["#15191f", "#232932"], edge: "200,232,255", lamp: "210,235,255", land: "pines", stars: 1, fx: "snow" },
+      { name: "עיר הניאון", sky: ["#050308", "#1c0610", "#4d0c1d"], glow: "224,38,58", ground: ["#09060a", "#030203"], road: ["#0f0b11", "#19121b"], edge: "255,59,92", lamp: "255,90,120", land: "towers", stars: 0.5, fx: "grid" }
+    ];
+    const pines = Array.from({ length: 46 }, (_, q) => ({ x: q / 45 + (Math.random() - 0.5) * 0.02, h: 0.35 + Math.random() * 0.6 }));
+    const dunes = Array.from({ length: 3 }, (_, q) => ({ a: 0.08 + q * 0.05, f: 2 + q * 1.3, ph: Math.random() * 6 }));
+    const cacti = Array.from({ length: 6 }, () => ({ x: Math.random(), h: 0.25 + Math.random() * 0.3 }));
+    const towers = []; for (let x = -0.05; x < 1.05;) { const bw = 0.03 + Math.random() * 0.04; towers.push({ x, w: bw, h: 0.45 + Math.random() * 0.55, c: Math.random() < 0.5 ? "255,59,92" : "243,201,119" }); x += bw + 0.02 + Math.random() * 0.03; }
+    const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.8, v: 0.15 + Math.random() * 0.3 }));
+    function landscape(T, w, cam, n) {
+      const sh = cam * 0.15;
+      if (T.land === "city") {
+        city.forEach((c) => {
+          const bx = c.x * w + sh, bw = c.w * w, bh = c.h * HY * 0.42;
+          cx.fillStyle = "#0b0a0e"; cx.fillRect(bx, HY - bh, bw, bh);
+          cx.fillStyle = "rgba(243,201,119,.55)";
+          c.lit.forEach((on, q) => { if (on) cx.fillRect(bx + 2 + (q % 2) * (bw / 2 - 1), HY - bh + 4 + Math.floor(q / 2) * 7, Math.max(1.5, bw / 2 - 4), 2.5); });
+        });
+      } else if (T.land === "dunes") {
+        const sg = cx.createRadialGradient(w * 0.5 + sh * 0.5, HY - 6, 0, w * 0.5 + sh * 0.5, HY - 6, HY * 0.45);
+        sg.addColorStop(0, "rgba(255,226,150,1)"); sg.addColorStop(0.35, "rgba(255,170,70,.9)"); sg.addColorStop(1, "rgba(255,120,40,0)");
+        cx.fillStyle = sg; cx.beginPath(); cx.arc(w * 0.5 + sh * 0.5, HY - 6, HY * 0.45, 0, Math.PI * 2); cx.fill();
+        dunes.forEach((d, q) => {
+          cx.fillStyle = ["#5a2a12", "#3e1c0c", "#26110a"][q]; cx.beginPath(); cx.moveTo(0, HY + 1);
+          for (let x = 0; x <= w; x += 8) cx.lineTo(x, HY - (d.a * HY) * (0.6 + 0.4 * Math.sin((x / w) * d.f * Math.PI + d.ph + sh * 0.01 * (q + 1))) * (1 - q * 0.25));
+          cx.lineTo(w, HY + 1); cx.closePath(); cx.fill();
+        });
+        cx.fillStyle = "#1a0b06";
+        cacti.forEach((c) => { const x = c.x * w + sh * 1.5, h = c.h * HY * 0.35; cx.fillRect(x - 2, HY - h, 4, h); cx.fillRect(x - 8, HY - h * 0.7, 6, 3); cx.fillRect(x - 8, HY - h * 0.95, 3, h * 0.28); cx.fillRect(x + 2, HY - h * 0.55, 6, 3); cx.fillRect(x + 5, HY - h * 0.8, 3, h * 0.28); });
+      } else if (T.land === "pines") {
+        cx.fillStyle = "#1c2d3c"; cx.beginPath(); cx.moveTo(0, HY);
+        [[0, 0.3], [0.18, 0.62], [0.33, 0.38], [0.52, 0.75], [0.7, 0.42], [0.86, 0.6], [1, 0.35]].forEach(([x, h]) => cx.lineTo(x * w + sh * 0.6, HY - h * HY * 0.6));
+        cx.lineTo(w, HY); cx.closePath(); cx.fill();
+        cx.fillStyle = "rgba(230,242,250,.85)";
+        [[0.18, 0.62], [0.52, 0.75], [0.86, 0.6]].forEach(([x, h]) => { const px = x * w + sh * 0.6, py = HY - h * HY * 0.6; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(px + 14, py + 12); cx.lineTo(px - 14, py + 12); cx.closePath(); cx.fill(); });
+        pines.forEach((t) => { const x = t.x * w + sh, h = t.h * HY * 0.3; cx.fillStyle = "#07120f"; cx.beginPath(); cx.moveTo(x, HY - h); cx.lineTo(x + h * 0.28, HY); cx.lineTo(x - h * 0.28, HY); cx.closePath(); cx.fill();
+          cx.fillStyle = "rgba(235,245,252,.7)"; cx.beginPath(); cx.moveTo(x, HY - h); cx.lineTo(x + h * 0.09, HY - h * 0.7); cx.lineTo(x - h * 0.09, HY - h * 0.7); cx.closePath(); cx.fill(); });
+      } else {
+        towers.forEach((tw) => {
+          const bx = tw.x * w + sh, bw = tw.w * w, bh = tw.h * HY * 0.7;
+          cx.fillStyle = "#070509"; cx.fillRect(bx, HY - bh, bw, bh);
+          cx.shadowColor = `rgb(${tw.c})`; cx.shadowBlur = 10; cx.strokeStyle = `rgba(${tw.c},.85)`; cx.lineWidth = 1.4;
+          cx.strokeRect(bx + 0.5, HY - bh + 0.5, bw - 1, bh); cx.beginPath(); cx.moveTo(bx + bw / 2, HY - bh); cx.lineTo(bx + bw / 2, HY - bh - 10); cx.stroke();
+          cx.shadowBlur = 0;
+          cx.fillStyle = `rgba(${tw.c},${0.5 + 0.5 * Math.sin(n * 3 + tw.x * 20)})`; cx.fillRect(bx + 3, HY - bh + 6, bw - 6, 2);
+        });
+      }
+    }
     let parts = [], streaks = [], shake = 0, lastAcc = -9, pop = 0, prevN = 0, tilt = 0, prevCarOff = 0;
     function burst(x, y, color, nP, sp) { for (let k = 0; k < nP; k++) { const a = Math.random() * Math.PI * 2, v = sp * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.5, life: 1, color }); } }
     function draw() {
@@ -1362,6 +1437,23 @@
         rows.forEach((r) => {
           if (r.done || n < r.tb + 0.06) return;
           r.done = true;
+          if (r.type !== "lane") {
+            const d = (r.type === "jump" ? jumpT : duckT) - r.tb;
+            if (d >= -actLen() * 0.8 && d <= 0.08) {
+              r.ok = true; const onBeat = Math.abs(d) < 0.12;
+              coins++; coinT = n; $("#d-coins", root).textContent = coins;
+              dscore += onBeat ? 2 : 1; $("#d-score", root).textContent = dscore;
+              msg = onBeat ? "בדיוק על הפעימה! +מטבע" : "+מטבע"; msgT = n; pop = 1;
+              Sound.perc("finger-cymbal", { gain: 0.35 });
+              burst(X(0, carOff), CARY - 60, "#ffd76a", 22, 240);
+            } else {
+              lives--; hurtT = n; $("#d-lives", root).textContent = lives; msg = "אאוץ'"; msgT = n; pop = 1;
+              shake = 14; burst(X(0, carOff), CARY - 20, "#E0263A", 26, 260);
+              Sound.perc("woodblock-lo", { gain: 0.9 });
+              if (lives <= 0) endGame();
+            }
+            return;
+          }
           const at = laneAt(r.tb - 0.1);
           if (r.lanes.some((o) => o.l === at)) {
             lives--; hurtT = n; $("#d-lives", root).textContent = lives; msg = "אאוץ'"; msgT = n; pop = 1;
@@ -1384,29 +1476,29 @@
       cx.save();
       cx.clearRect(0, 0, w, H);
       if (shake > 0.3) cx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-      // sky: deep night, a warm glow on the horizon, stars and a city skyline
+      // the scenery changes every 4 stages
+      const T = THEMES[Math.floor((shownStage - 1) / 4) % THEMES.length];
       let g = cx.createLinearGradient(0, 0, 0, HY + 4);
-      g.addColorStop(0, "#07070b"); g.addColorStop(0.7, "#16110a"); g.addColorStop(1, "#3a2a10");
+      g.addColorStop(0, T.sky[0]); g.addColorStop(0.7, T.sky[1]); g.addColorStop(1, T.sky[2]);
       cx.fillStyle = g; cx.fillRect(0, 0, w, HY + 2);
-      stars.forEach((st) => { cx.globalAlpha = 0.35 + 0.35 * Math.sin(n * 2 + st.tw); cx.fillStyle = "#F2EEE6"; cx.fillRect(st.x * w, st.y * HY * 0.8, st.r, st.r); });
+      stars.forEach((st) => { cx.globalAlpha = T.stars * (0.35 + 0.35 * Math.sin(n * 2 + st.tw)); cx.fillStyle = "#F2EEE6"; cx.fillRect(st.x * w, st.y * HY * 0.8, st.r, st.r); });
       cx.globalAlpha = 1;
-      const cityShift = cam * 0.15;
-      city.forEach((c) => {
-        const bx = c.x * w + cityShift, bw = c.w * w, bh = c.h * HY * 0.42;
-        cx.fillStyle = "#0b0a0e"; cx.fillRect(bx, HY - bh, bw, bh);
-        cx.fillStyle = "rgba(243,201,119,.55)";
-        c.lit.forEach((on, q) => { if (on) cx.fillRect(bx + 2 + (q % 2) * (bw / 2 - 1), HY - bh + 4 + Math.floor(q / 2) * 7, Math.max(1.5, bw / 2 - 4), 2.5); });
-      });
       g = cx.createRadialGradient(VX + cam * 0.05, HY, 0, VX, HY, w * 0.6);
-      g.addColorStop(0, `rgba(229,169,60,${0.35 + pulse * 0.25})`); g.addColorStop(1, "rgba(229,169,60,0)");
+      g.addColorStop(0, `rgba(${T.glow},${0.3 + pulse * 0.25})`); g.addColorStop(1, `rgba(${T.glow},0)`);
       cx.fillStyle = g; cx.fillRect(0, 0, w, HY + 40);
+      landscape(T, w, cam, n);
       // ground
-      g = cx.createLinearGradient(0, HY, 0, H); g.addColorStop(0, "#0c0b0d"); g.addColorStop(1, "#050506");
+      g = cx.createLinearGradient(0, HY, 0, H); g.addColorStop(0, T.ground[0]); g.addColorStop(1, T.ground[1]);
       cx.fillStyle = g; cx.fillRect(0, HY, w, H - HY);
+      if (T.fx === "grid") {
+        cx.strokeStyle = "rgba(255,59,92,.25)"; cx.lineWidth = 1;
+        for (let q = -8; q <= 8; q++) { cx.beginPath(); cx.moveTo(VX + cam * 0.05, HY); cx.lineTo(VX + q * w * 0.25 + cam, H); cx.stroke(); }
+        for (let q = 0; q < 10; q++) { const pp = ((q * 0.25 - (n / bd) * 0.25) % 2.5 + 2.5) % 2.5 - 0.3; const yy = HY + (CARY - HY) * Math.exp(-1.9 * pp); if (yy < H) { cx.beginPath(); cx.moveTo(0, yy); cx.lineTo(w, yy); cx.stroke(); } }
+      }
       // the road surface
       const pFar = 2.2, pNear = -0.6;
       cx.beginPath(); cx.moveTo(X(pFar, -1.5), Y(pFar)); cx.lineTo(X(pFar, 1.5), Y(pFar)); cx.lineTo(X(pNear, 1.5), Y(pNear)); cx.lineTo(X(pNear, -1.5), Y(pNear)); cx.closePath();
-      g = cx.createLinearGradient(0, HY, 0, H); g.addColorStop(0, "#141318"); g.addColorStop(1, "#201e25");
+      g = cx.createLinearGradient(0, HY, 0, H); g.addColorStop(0, T.road[0]); g.addColorStop(1, T.road[1]);
       cx.fillStyle = g; cx.fill();
       // the car's headlights light the road ahead
       cx.globalCompositeOperation = "lighter";
@@ -1418,8 +1510,8 @@
       // a quad on the road between two depths
       const quad = (p1, p2, o1, o2) => { cx.beginPath(); cx.moveTo(X(p1, o1), Y(p1)); cx.lineTo(X(p1, o2), Y(p1)); cx.lineTo(X(p2, o2), Y(p2)); cx.lineTo(X(p2, o1), Y(p2)); cx.closePath(); cx.fill(); };
       // glowing gold road edges, brighter on beats 1 and 4
-      cx.shadowColor = "#E5A93C"; cx.shadowBlur = 10 + pulse * 18;
-      cx.fillStyle = `rgba(229,169,60,${0.75 + pulse * 0.25})`;
+      cx.shadowColor = `rgb(${T.edge})`; cx.shadowBlur = 10 + pulse * 18;
+      cx.fillStyle = `rgba(${T.edge},${0.75 + pulse * 0.25})`;
       quad(pNear, pFar, -1.53, -1.47); quad(pNear, pFar, 1.47, 1.53);
       cx.shadowBlur = 0;
       if (dloop.grid && (running || over)) {
@@ -1448,7 +1540,7 @@
             cx.beginPath(); cx.moveTo(lx, ly); cx.lineTo(lx, ly - ph); cx.lineTo(lx - Math.sign(side) * 18 * ss, ly - ph); cx.stroke();
             cx.globalCompositeOperation = "lighter";
             const gg = cx.createRadialGradient(lx - Math.sign(side) * 18 * ss, ly - ph, 0, lx - Math.sign(side) * 18 * ss, ly - ph, 26 * ss + 2);
-            gg.addColorStop(0, strong ? "rgba(255,220,150,.95)" : "rgba(255,220,150,.6)"); gg.addColorStop(1, "rgba(255,200,120,0)");
+            gg.addColorStop(0, `rgba(${T.lamp},${strong ? 0.95 : 0.6})`); gg.addColorStop(1, `rgba(${T.lamp},0)`);
             cx.fillStyle = gg; cx.beginPath(); cx.arc(lx - Math.sign(side) * 18 * ss, ly - ph, 26 * ss + 2, 0, Math.PI * 2); cx.fill();
             cx.globalCompositeOperation = "source-over";
           });
@@ -1470,9 +1562,43 @@
       }
       // obstacles, far ones first: a traffic cone, a striped barrier with a blinking lamp, a neon block
       const items = [];
-      rows.forEach((r) => r.lanes.forEach((o) => items.push({ r, o, p: P(r.tb) })));
+      rows.forEach((r) => { if (r.type !== "lane") items.push({ r, o: null, p: P(r.tb) }); else r.lanes.forEach((o) => items.push({ r, o, p: P(r.tb) })); });
       items.sort((a2, b2) => b2.p - a2.p).forEach(({ r, o, p }) => {
         if (p > pFar || p < -0.25) return;
+        if (!o) {
+          // a low barrier to jump over, or a high gate to duck under, across the whole road, with a coin
+          const y0 = Y(p), ss = sc(p), xl = X(p, -1.5), xr = X(p, 1.5);
+          cx.globalAlpha = r.ok ? Math.max(0, 0.5 + p * 2) : Math.min(1, (pFar - p) * 1.5);
+          const coinY = r.type === "jump" ? y0 - 120 * ss : y0 - 26 * ss;
+          if (r.type === "jump") {
+            const bh = 22 * ss, by = y0 - bh;
+            cx.save(); cx.beginPath(); cx.rect(xl, by, xr - xl, bh); cx.clip();
+            cx.fillStyle = "#15130f"; cx.fillRect(xl, by, xr - xl, bh);
+            cx.fillStyle = "#E5A93C";
+            for (let q = 0; q < 40; q++) { const sx = xl + q * bh * 1.4; cx.beginPath(); cx.moveTo(sx, by + bh); cx.lineTo(sx + bh * 0.6, by + bh); cx.lineTo(sx + bh * 1.3, by); cx.lineTo(sx + bh * 0.7, by); cx.fill(); }
+            cx.restore();
+            cx.shadowColor = "#ffb347"; cx.shadowBlur = 14; cx.fillStyle = "#ffd27a"; cx.fillRect(xl, by - 2 * ss, xr - xl, 2.5 * ss + 0.5); cx.shadowBlur = 0;
+          } else {
+            const gh = 150 * ss, beam = 16 * ss, top = y0 - gh;
+            cx.fillStyle = "#2a2622"; cx.fillRect(xl - 6 * ss, top, 7 * ss, gh); cx.fillRect(xr - 1 * ss, top, 7 * ss, gh);
+            const bY = y0 - 62 * ss;
+            cx.shadowColor = "#E0263A"; cx.shadowBlur = 18;
+            const bgr = cx.createLinearGradient(0, bY - beam, 0, bY); bgr.addColorStop(0, "#ff6b7a"); bgr.addColorStop(1, "#9c0f1e");
+            cx.fillStyle = bgr; cx.fillRect(xl - 6 * ss, bY - beam, xr - xl + 12 * ss, beam);
+            cx.shadowBlur = 0;
+            cx.fillStyle = "rgba(255,240,240,.8)"; cx.fillRect(xl, bY - beam + 2 * ss, xr - xl, 1.5 * ss + 0.3);
+          }
+          if (!r.ok) {
+            // the coin spins
+            const cr = 14 * ss + 2, sq = Math.abs(Math.cos(n * 5));
+            cx.shadowColor = "#ffd76a"; cx.shadowBlur = 16;
+            const cgd = cx.createLinearGradient(0, coinY - cr, 0, coinY + cr); cgd.addColorStop(0, "#fff3b0"); cgd.addColorStop(0.5, "#f0b94a"); cgd.addColorStop(1, "#9a6510");
+            cx.fillStyle = cgd; cx.beginPath(); cx.ellipse(X(p, 0), coinY, cr * (0.25 + 0.75 * sq), cr, 0, 0, Math.PI * 2); cx.fill();
+            cx.shadowBlur = 0;
+          }
+          cx.globalAlpha = 1;
+          return;
+        }
         const ox = X(p, 1 - o.l), oy = Y(p), u = LW * 0.36 * sc(p);
         cx.globalAlpha = r.ok ? Math.max(0, 0.5 + p * 2) : Math.min(1, (pFar - p) * 1.5);
         cx.fillStyle = "rgba(0,0,0,.45)"; cx.beginPath(); cx.ellipse(ox, oy, u * 1.1, u * 0.25, 0, 0, Math.PI * 2); cx.fill();
@@ -1507,7 +1633,10 @@
       // the car: a sports car seen from behind, glossy paint, LED light bar, wide tyres and twin exhausts.
       // it leans into each lane change and bounces lightly on 1 and 4
       {
-        const ccx = X(0, carOff), cw = Math.min(LW * 0.78, 118), ch = cw * 0.56, bounce = pulse * 3, cy = CARY - bounce;
+        const aj = n - jumpT, ad = n - duckT, AL = actLen();
+        const lift = running && aj >= 0 && aj < AL ? Math.sin(Math.PI * aj / AL) * 95 : 0;
+        const squash = running && ad >= 0 && ad < AL ? 1 - 0.45 * Math.sin(Math.PI * Math.min(1, ad / AL)) : 1;
+        const ccx = X(0, carOff), cw = Math.min(LW * 0.78, 118), ch = cw * 0.56, bounce = pulse * 3, cy = CARY - bounce - lift;
         const hurt = n - hurtT < 0.35;
         const P1 = hurt ? ["#ffb0b0", "#ff3b4b", "#a3121f", "#3d0509"] : ["#fff1c9", "#f0b94a", "#b07418", "#3b2405"];
         // light of the tail lamps on the road
@@ -1516,7 +1645,8 @@
         lg.addColorStop(0, "rgba(255,40,60,.32)"); lg.addColorStop(1, "rgba(255,40,60,0)");
         cx.fillStyle = lg; cx.beginPath(); cx.ellipse(ccx, cy + 10, cw * 0.95, ch * 0.45, 0, 0, Math.PI * 2); cx.fill();
         cx.globalCompositeOperation = "source-over";
-        cx.save(); cx.translate(ccx, cy); cx.rotate(Math.max(-0.1, Math.min(0.1, -tilt)));
+        if (lift > 0) { cx.fillStyle = `rgba(0,0,0,${0.5 - lift / 300})`; cx.beginPath(); cx.ellipse(ccx, CARY + 2, cw * (0.6 - lift / 500), ch * 0.16, 0, 0, Math.PI * 2); cx.fill(); }
+        cx.save(); cx.translate(ccx, cy); cx.scale(1 + (1 - squash) * 0.25, squash); cx.rotate(Math.max(-0.1, Math.min(0.1, -tilt)) - (lift > 0 ? 0.05 * Math.sin(Math.PI * aj / AL) : 0));
         // contact shadow
         let sg = cx.createRadialGradient(0, 2, 0, 0, 2, cw * 0.62);
         sg.addColorStop(0, "rgba(0,0,0,.8)"); sg.addColorStop(1, "rgba(0,0,0,0)");
@@ -1603,6 +1733,42 @@
       // a red flash when the car is hit
       if (n - hurtT < 0.4) { cx.fillStyle = `rgba(224,38,58,${0.35 * (1 - (n - hurtT) / 0.4)})`; cx.fillRect(0, 0, w, H); }
       cx.restore();
+      // snow or desert dust in front of everything
+      if (T.fx === "snow" || T.fx === "dust") {
+        cx.fillStyle = T.fx === "snow" ? "rgba(240,248,255,.85)" : "rgba(255,200,140,.35)";
+        flakes.forEach((f) => {
+          if (T.fx === "snow") { f.y += f.v * dt * 0.9; f.x += Math.sin(n + f.r * 3) * 0.0006; } else { f.x -= f.v * dt * 1.6; f.y += Math.sin(n * 2 + f.r) * 0.0005; }
+          if (f.y > 1) f.y -= 1; if (f.x < 0) f.x += 1; if (f.x > 1) f.x -= 1;
+          cx.beginPath(); cx.arc(f.x * w, f.y * H, f.r, 0, Math.PI * 2); cx.fill();
+        });
+      }
+      // stage and tempo, top right
+      if (running || over) {
+        cx.textAlign = "right"; cx.fillStyle = "#f3c977"; cx.font = "800 16px Heebo, sans-serif";
+        cx.fillText(`שלב ${shownStage}`, w - 12, 24);
+        cx.fillStyle = "rgba(242,238,230,.7)"; cx.font = "500 12px Heebo, sans-serif";
+        cx.fillText(`${DIFF[diff].bpm + (shownStage - 1) * 5} BPM`, w - 12, 41);
+        const cp = 1 + Math.max(0, 0.6 - (n - coinT) * 2);
+        cx.save(); cx.translate(w - 20, 62); cx.scale(cp, cp);
+        cx.shadowColor = "#ffd76a"; cx.shadowBlur = 10; cx.fillStyle = "#f0b94a"; cx.beginPath(); cx.arc(0, 0, 8, 0, Math.PI * 2); cx.fill(); cx.shadowBlur = 0;
+        cx.restore();
+        cx.fillStyle = "#fff1c9"; cx.font = "800 15px Heebo, sans-serif"; cx.fillText(String(coins), w - 34, 67);
+      }
+      // a banner when a new stage starts, and a flash when the scenery changes
+      const sinceStage = n - stageT;
+      if (running && sinceStage >= 0 && sinceStage < 1.8) {
+        const newLand = (shownStage - 1) % 4 === 0;
+        if (newLand && sinceStage < 0.5) { cx.fillStyle = `rgba(255,246,226,${0.55 * (1 - sinceStage / 0.5)})`; cx.fillRect(0, 0, w, H); }
+        const inA = Math.min(1, sinceStage / 0.25), outA = Math.min(1, (1.8 - sinceStage) / 0.4), al = Math.min(inA, outA);
+        cx.save(); cx.globalAlpha = al; cx.textAlign = "center";
+        cx.fillStyle = "rgba(10,10,12,.55)"; cx.fillRect(0, H * 0.4 - 40, w, newLand ? 92 : 70);
+        cx.shadowColor = "#E5A93C"; cx.shadowBlur = 20; cx.fillStyle = "#fff6e2";
+        cx.font = `900 ${30 + (1 - inA) * 14}px Heebo, sans-serif`; cx.fillText(`שלב ${shownStage}`, w / 2, H * 0.4);
+        cx.shadowBlur = 0; cx.fillStyle = "#f3c977"; cx.font = "700 15px Heebo, sans-serif";
+        cx.fillText(`מהירות ${DIFF[diff].bpm + (shownStage - 1) * 5}`, w / 2, H * 0.4 + 22);
+        if (newLand) { cx.fillStyle = "#F2EEE6"; cx.font = "700 17px Heebo, sans-serif"; cx.fillText(T.name, w / 2, H * 0.4 + 44); }
+        cx.restore();
+      }
       // beat strip: 3+2, first beat on the right
       for (let i = 0; i < 5; i++) {
         const bx = w / 2 + 60 - i * 30 - (i >= 3 ? 12 : 0);
@@ -1626,19 +1792,70 @@
     }
     raf = requestAnimationFrame(draw);
     const dbtn = $("#d-start", root);
-    function endGame() { running = false; over = true; dloop.stop(); dbtn.innerHTML = `${ICON.play}<span>שוב</span>`; }
+    // leaderboard: kept on this device (localStorage), ranked by the stage reached, then by score
+    const LB_KEY = "yom_muzikali_road_lb_v1";
+    const lbLoad = () => { try { return JSON.parse(localStorage.getItem(LB_KEY) || "[]"); } catch (e) { return []; } };
+    const LVL = { easy: "קל", med: "בינוני", fast: "מהיר" };
+    let lastSaved = -1;
+    function lbDraw() {
+      const list = lbLoad();
+      $("#lb-list", root).innerHTML = list.length
+        ? list.map((r, q) => `<li class="${q === lastSaved ? "me" : ""}"><span class="lb-rank">${q + 1}</span><span class="lb-name">${esc(r.name)}</span><span class="lb-stage">שלב ${r.stage}</span><span class="lb-meta">${r.score} נק', ${r.coins} מטבעות, ${esc(LVL[r.lvl] || "")}</span></li>`).join("")
+        : `<li class="empty">עוד אין שיאים. שחקו וכתבו את השם שלכם בסוף.</li>`;
+    }
+    lbDraw();
+    let result = null;
+    $("#lb-form", root).addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("#lb-name", root).value.trim().slice(0, 20); if (!name || !result) return;
+      const list = lbLoad(); const entry = Object.assign({ name, at: Date.now() }, result);
+      list.push(entry);
+      list.sort((a2, b2) => b2.stage - a2.stage || b2.score - a2.score || a2.at - b2.at);
+      const keep = list.slice(0, 10); lastSaved = keep.indexOf(entry);
+      try { localStorage.setItem(LB_KEY, JSON.stringify(keep)); } catch (err) {}
+      result = null; $("#lb-form", root).hidden = true; lbDraw();
+    });
+    function endGame() {
+      running = false; over = true; dloop.stop(); dbtn.innerHTML = `${ICON.play}<span>שוב</span>`;
+      result = { stage: shownStage, score: dscore, coins, lvl: diff };
+      $("#lb-stage", root).textContent = shownStage; $("#lb-form", root).hidden = false;
+      $("#lb-name", root).focus({ preventScroll: true });
+    }
     dbtn.addEventListener("click", () => {
       if (running) { running = false; dloop.stop(); rows = []; dbtn.innerHTML = `${ICON.play}<span>התחילו</span>`; return; }
       if (loop.running) tg.click(); // only one music at a time
-      rows = []; lives = 3; dscore = 0; over = false; dbeat = -1; lane = 1; laneFrom = 1; laneT = -9; freeLast = 1; laneLog.length = 0;
+      $("#lb-form", root).hidden = true; result = null; lastSaved = -1; lbDraw();
+      rows = []; lives = 3; dscore = 0; over = false; dbeat = -1; stage = shownStage = 1; stageT = -9; bpmNow = DIFF[diff].bpm; jumpT = duckT = -9; coins = 0; rowCount = 0; $("#d-coins", root).textContent = 0; lane = 1; laneFrom = 1; laneT = -9; freeLast = 1; laneLog.length = 0;
       $("#d-lives", root).textContent = lives; $("#d-score", root).textContent = 0;
       running = true; dloop.start(); dbtn.innerHTML = `${ICON.stop}<span>עצרו</span>`;
     });
     // lane 0 is on the right: "right" moves toward lane 0
     $("#go-r", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(-1); });
     $("#go-l", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(1); });
-    cv.addEventListener("pointerdown", (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); steer(e.clientX - r.left > r.width / 2 ? -1 : 1); });
-    const kd = (e) => { if (!running || e.repeat) return; if (e.key === "ArrowRight") { e.preventDefault(); steer(-1); } if (e.key === "ArrowLeft") { e.preventDefault(); steer(1); } };
+    function jump() { if (!running) return; const n = heard(); if (n - jumpT < actLen() * 0.8) return; jumpT = n; duckT = -9; }
+    function duck() { if (!running) return; const n = heard(); if (n - duckT < actLen() * 0.8) return; duckT = n; jumpT = -9; }
+    // a finger swipe on the screen: right, left, up (jump), down (duck). The move counts as soon as the finger has gone far enough
+    let swp = null;
+    cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); swp = { x: e.clientX, y: e.clientY, used: false }; });
+    cv.addEventListener("pointermove", (e) => {
+      if (!swp || swp.used) return;
+      const dx = e.clientX - swp.x, dy = e.clientY - swp.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      swp.used = true;
+      if (Math.abs(dy) > Math.abs(dx)) { if (dy < 0) jump(); else duck(); } else steer(dx > 0 ? -1 : 1);
+    });
+    cv.addEventListener("pointerup", (e) => {
+      // a short tap without a swipe: change lane toward the side that was tapped
+      if (swp && !swp.used) { const r = cv.getBoundingClientRect(); steer(e.clientX - r.left > r.width / 2 ? -1 : 1); }
+      swp = null;
+    });
+    const kd = (e) => {
+      if (!running || e.repeat || e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowRight") { e.preventDefault(); steer(-1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); steer(1); }
+      if (e.key === "ArrowUp") { e.preventDefault(); jump(); }
+      if (e.key === "ArrowDown") { e.preventDefault(); duck(); }
+    };
     const ku = () => {};
     window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
 

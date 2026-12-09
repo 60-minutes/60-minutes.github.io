@@ -517,3 +517,20 @@ details summary { color: var(--gold-soft); }
 .card-back .card-info { margin: 0 0 16px; font-size: clamp(16px, 2.4vw, 19px); line-height: 1.6; }
 .card-back .btn.ghost { color: #2a1c06; border-color: rgba(42, 28, 6, .35); background: rgba(255, 255, 255, .4); }
 @media (prefers-reduced-motion: reduce) { .card-back .card-inner, .card-back.out .card-inner, .bingo button.wrong { animation: none; } }
+
+/* road game leaderboard (kept on the device) */
+.lb-form { margin-top: 14px; }
+.lb-form label { display: block; margin-bottom: 10px; font-weight: 500; }
+.lb-form input { flex: 1 1 160px; min-height: 44px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(0, 0, 0, .35); color: var(--text); padding: 0 14px; font: inherit; }
+.lb { margin-top: 16px; }
+.lb h3 { margin: 0; font-size: 18px; }
+.lb .muted { color: var(--text-dim); }
+.lb ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.lb li { display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--glass); border: 1px solid var(--glass-border); }
+.lb li.me { border-color: var(--gold); background: var(--gold-dim); }
+.lb li.empty { display: block; color: var(--text-dim); }
+.lb .lb-rank { grid-row: span 2; font-weight: 900; color: var(--gold); font-size: 18px; text-align: center; }
+.lb .lb-name { font-weight: 700; }
+.lb .lb-stage { font-weight: 800; color: var(--gold-soft); }
+.lb .lb-meta { grid-column: 2 / 4; font-size: 13px; color: var(--text-dim); }
+.lb li:nth-child(-n+3) .lb-rank { font-size: 22px; }
