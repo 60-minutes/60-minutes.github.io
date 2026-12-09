@@ -519,6 +519,11 @@ details summary { color: var(--gold-soft); }
 
 /* road game leaderboard (kept on the device) */
 .lb-form { margin-top: 14px; }
+/* after game over the form opens in the middle of the screen, over a dimmed page */
+.lb-form:not([hidden]) { position: fixed; z-index: 50; inset-inline: 16px; top: 50%; transform: translateY(-50%); margin: 0 auto; max-width: 520px;
+  background: #141310; border: 1px solid var(--gold); border-radius: 18px; padding: 20px; box-shadow: 0 0 0 100vmax rgba(5, 5, 7, .72), 0 20px 60px rgba(0, 0, 0, .6); }
+.lb-form .lb-title { text-align: center; }
+.lb-form .row { justify-content: center; }
 .lb-form .lb-title { margin: 0 0 10px; font-weight: 500; }
 .lb-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
 .lb-fields label { display: grid; gap: 4px; font-size: 14px; color: var(--text-dim); }

@@ -1084,7 +1084,7 @@
             <label>כיתה<input id="lb-class" type="text" maxlength="10" autocomplete="off" placeholder="למשל ה'2"></label>
             <label>בית ספר<input id="lb-school" type="text" maxlength="30" autocomplete="off"></label>
           </div>
-          <button class="btn" type="submit">שמירה בטבלה</button>
+          <div class="row"><button class="btn" type="submit">שמירה בטבלה</button><button class="btn ghost" type="button" id="lb-skip">בלי לשמור</button></div>
         </form>
         <div class="lb">
           <div class="row" style="justify-content:space-between;align-items:center"><h3>טבלת האלופים</h3><small class="muted">נשמרת במכשיר הזה</small></div>
@@ -1356,7 +1356,10 @@
         // the open lane always moves, so the player has to change lane on every 1 and 4
         rowCount++;
         if (rowCount > 3 && Math.random() < 0.3) {
-          rows.push({ k, tb: t + AHEAD * bd - lat(), type: Math.random() < 0.5 ? "jump" : "duck", lanes: [], done: false, ok: false });
+          // the coin sits in one lane: jump (or duck) in that lane to get it
+          const coin = rand(3);
+          rows.push({ k, tb: t + AHEAD * bd - lat(), type: Math.random() < 0.5 ? "jump" : "duck", lanes: [], coin, done: false, ok: false });
+          freeLast = coin;
           return bd;
         }
         const others = [0, 1, 2].filter((l) => l !== freeLast);
@@ -1519,8 +1522,11 @@
           r.done = true;
           if (r.type !== "lane") {
             const d = (r.type === "jump" ? jumpT : duckT) - r.tb;
-            if (d >= -actLen() * 0.85 && d <= 0.15) {
-              r.ok = true; const onBeat = Math.abs(d) < 0.12;
+            if (d >= -actLen() * 0.85 && d <= 0.15 && laneAt(r.tb - 0.1) !== r.coin) {
+              // cleared it in another lane: no penalty, but no coin
+              r.ok = true; msg = "עברתם, בלי מטבע"; msgT = n; pop = 1;
+            } else if (d >= -actLen() * 0.85 && d <= 0.15) {
+              r.ok = true; r.got = true; const onBeat = Math.abs(d) < 0.12;
               coins++; coinT = n; $("#d-coins", root).textContent = coins;
               dscore += onBeat ? 2 : 1; $("#d-score", root).textContent = dscore;
               msg = onBeat ? "בדיוק על הפעימה! +מטבע" : "+מטבע"; msgT = n; pop = 1;
@@ -1674,12 +1680,12 @@
             cx.shadowBlur = 0;
             cx.fillStyle = "rgba(255,240,240,.8)"; cx.fillRect(xl, bY - beam + 2 * ss, xr - xl, 1.5 * ss + 0.3);
           }
-          if (!r.ok) {
-            // the coin spins
+          if (!r.got) {
+            // the coin spins, in its own lane
             const cr = 14 * ss + 2, sq = Math.abs(Math.cos(n * 5));
             cx.shadowColor = "#ffd76a"; cx.shadowBlur = 16;
             const cgd = cx.createLinearGradient(0, coinY - cr, 0, coinY + cr); cgd.addColorStop(0, "#fff3b0"); cgd.addColorStop(0.5, "#f0b94a"); cgd.addColorStop(1, "#9a6510");
-            cx.fillStyle = cgd; cx.beginPath(); cx.ellipse(X(p, 0), coinY, cr * (0.25 + 0.75 * sq), cr, 0, 0, Math.PI * 2); cx.fill();
+            cx.fillStyle = cgd; cx.beginPath(); cx.ellipse(X(p, 1 - r.coin), coinY, cr * (0.25 + 0.75 * sq), cr, 0, 0, Math.PI * 2); cx.fill();
             cx.shadowBlur = 0;
           }
           cx.globalAlpha = 1;
@@ -1900,8 +1906,9 @@
       try { localStorage.setItem(LB_KEY, JSON.stringify(keep)); } catch (err) {}
       result = null; $("#lb-form", root).hidden = true; lbDraw();
     });
+    $("#lb-skip", root).addEventListener("click", () => { result = null; $("#lb-form", root).hidden = true; });
     function endGame() {
-      running = false; over = true; dloop.stop(); dbtn.innerHTML = `${ICON.play}<span>שוב</span>`;
+      running = false; cv.style.touchAction = ""; over = true; dloop.stop(); dbtn.innerHTML = `${ICON.play}<span>שוב</span>`;
       result = { stage: shownStage, score: dscore, coins, lvl: diff };
       $("#lb-stage", root).textContent = shownStage; $("#lb-form", root).hidden = false;
       $("#lb-name", root).value = ""; $("#lb-class", root).value = "";
@@ -1909,26 +1916,27 @@
       $("#lb-name", root).focus({ preventScroll: true });
     }
     dbtn.addEventListener("click", () => {
-      if (running) { running = false; dloop.stop(); rows = []; dbtn.innerHTML = `${ICON.play}<span>התחילו</span>`; return; }
+      if (running) { running = false; cv.style.touchAction = ""; dloop.stop(); rows = []; dbtn.innerHTML = `${ICON.play}<span>התחילו</span>`; return; }
       if (loop.running) tg.click(); // only one music at a time
       $("#lb-form", root).hidden = true; result = null; lastSaved = -1; lbDraw();
       rows = []; lives = 3; dscore = 0; over = false; dbeat = -1; stage = shownStage = 1; stageT = -9; bpmNow = DIFF[diff].bpm; jumpT = duckT = -9; coins = 0; rowCount = 0; $("#d-coins", root).textContent = 0; lane = 1; laneFrom = 1; laneT = -9; freeLast = 1; laneLog.length = 0;
       $("#d-lives", root).textContent = lives; $("#d-score", root).textContent = 0;
-      running = true; dloop.start(); dbtn.innerHTML = `${ICON.stop}<span>עצרו</span>`;
+      running = true; cv.style.touchAction = "none"; dloop.start(); dbtn.innerHTML = `${ICON.stop}<span>עצרו</span>`;
     });
     // lane 0 is on the right: "right" moves toward lane 0
     $("#go-r", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(-1); });
     $("#go-l", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(1); });
     function jump() { if (!running) return; const n = heard(); if (n - jumpT < actLen() * 0.5) return; jumpT = n; duckT = -9; }
     function duck() { if (!running) return; const n = heard(); if (n - duckT < actLen() * 0.5) return; duckT = n; jumpT = -9; }
-    // a finger swipe on the screen: right, left, up (jump), down (duck). The move counts as soon as the finger has gone far enough
+    // a finger swipe on the screen: right, left, up (jump), down (duck). The move counts as soon as the finger has gone far enough.
+    // The finger can stay on the screen: after each move the count starts again from where the finger is now
     let swp = null;
     cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); swp = { x: e.clientX, y: e.clientY, used: false }; });
     cv.addEventListener("pointermove", (e) => {
-      if (!swp || swp.used) return;
+      if (!swp) return;
       const dx = e.clientX - swp.x, dy = e.clientY - swp.y;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-      swp.used = true;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < (swp.used ? 30 : 24)) return;
+      swp.used = true; swp.x = e.clientX; swp.y = e.clientY;
       if (Math.abs(dy) > Math.abs(dx)) { if (dy < 0) jump(); else duck(); } else steer(dx > 0 ? -1 : 1);
     });
     cv.addEventListener("pointerup", (e) => {
@@ -1936,6 +1944,7 @@
       if (swp && !swp.used) { const r = cv.getBoundingClientRect(); steer(e.clientX - r.left > r.width / 2 ? -1 : 1); }
       swp = null;
     });
+    cv.addEventListener("pointercancel", () => { swp = null; });
     const kd = (e) => {
       if (!running || e.repeat || e.target.tagName === "INPUT") return;
       if (e.key === "ArrowRight") { e.preventDefault(); steer(-1); }
