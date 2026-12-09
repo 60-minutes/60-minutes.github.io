@@ -612,4 +612,4 @@ details summary { color: var(--gold-soft); }
 @keyframes pz-flash { 0%, 30% { box-shadow: 0 0 0 2px var(--crimson), 0 0 40px -6px var(--crimson); } 15% { box-shadow: 0 0 0 1px var(--crimson); } 100% { box-shadow: 0 24px 60px -28px rgba(0, 0, 0, .9); } }
 @keyframes pz-shake { 15%, 55% { transform: translateX(-5px); } 35%, 75% { transform: translateX(5px); } 90% { transform: translateX(-2px); } }
 @media (prefers-reduced-motion: reduce) { .pz-screen.alarm, .pz-screen.alarm.hit, .pz-alert.show svg { animation: none; } }
-.pz-credit { margin: 14px 0 0; text-align: center; font: 400 15px/1.4 Heebo, sans-serif; color: rgba(242, 238, 230, .6); letter-spacing: .03em; }
+.pz-credit { contain: inline-size; margin: 16px 0 0; text-align: center; white-space: nowrap; font: 500 clamp(17px, 2.4vw, 23px)/1.4 Heebo, sans-serif; color: rgba(242, 238, 230, .8); }
