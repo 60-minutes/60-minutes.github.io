@@ -2315,10 +2315,85 @@
 
   /* ---------------- bingo ---------------- */
   const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  /* ---------------- bingo questions the teacher changed on this device ---------------- */
+  // Any teacher can remove, change or add questions from the teacher bingo page. The changes are kept in this
+  // browser only (localStorage), so they never touch the site itself; the student bingo on the same device uses them.
+  const QKEY = "bingo_quiz_v1";
+  function quizLocal() { try { return JSON.parse(localStorage.getItem(QKEY) || "null"); } catch (e) { return null; } }
+  function quizList() {
+    const loc = quizLocal(), base = DATA.quiz || [];
+    if (!loc) return base;
+    const out = base.filter((q) => !(loc.hidden || []).includes(q.id)).map((q) => {
+      const e = (loc.edits || {})[q.id];
+      return e ? Object.assign({}, q, e, e.answer !== q.answer ? { info: "" } : {}) : q;
+    });
+    return out.concat((loc.added || []).filter((q) => q.question && q.answer));
+  }
+  function quizEditor(app, onSaved) {
+    const box = $("#q-edit", app); if (!box) return;
+    const base = DATA.quiz || [];
+    let loc = quizLocal() || { hidden: [], edits: {}, added: [] };
+    const msg = () => $("#qe-msg", box);
+    function rows() {
+      const list = base.map((q) => { const e = (loc.edits || {})[q.id] || {}; return { id: q.id, question: e.question != null ? e.question : q.question, answer: e.answer != null ? e.answer : q.answer, off: (loc.hidden || []).includes(q.id), mine: false }; })
+        .concat((loc.added || []).map((q) => Object.assign({ off: false, mine: true }, q)));
+      $("#qe-list", box).innerHTML = list.map((q, i) => `<li class="qe-row${q.off ? " off" : ""}" data-id="${esc(q.id)}" data-mine="${q.mine ? 1 : ""}">
+          <span class="qe-n">${i + 1}</span>
+          <label class="qe-q"><span class="sr-only">שאלה</span><textarea rows="2" ${q.off ? "disabled" : ""}>${esc(q.question)}</textarea></label>
+          <label class="qe-a"><span>תשובה</span><input type="text" maxlength="24" value="${esc(q.answer)}" ${q.off ? "disabled" : ""}></label>
+          <button class="btn ghost qe-x" type="button">${q.mine ? "מחיקה" : q.off ? "החזרה" : "הסרה"}</button>
+        </li>`).join("");
+      $$(".qe-x", box).forEach((b) => b.addEventListener("click", () => {
+        collect();
+        const li = b.closest(".qe-row"), id = li.dataset.id;
+        if (li.dataset.mine) loc.added = loc.added.filter((q) => q.id !== id);
+        else loc.hidden = loc.hidden.includes(id) ? loc.hidden.filter((x) => x !== id) : loc.hidden.concat(id);
+        rows();
+      }));
+    }
+    // read what is typed in the boxes back into loc
+    function collect() {
+      const edits = {}, added = [];
+      $$(".qe-row", box).forEach((li) => {
+        const question = $("textarea", li).value.trim(), answer = $("input", li).value.trim(), id = li.dataset.id;
+        if (li.dataset.mine) { added.push({ id, question, answer }); return; }
+        const q = base.find((x) => x.id === id);
+        if (q && (question !== q.question || answer !== q.answer)) edits[id] = { question: question || q.question, answer: answer || q.answer };
+      });
+      loc.edits = edits; loc.added = added;
+    }
+    rows();
+    $("#qe-add", box).addEventListener("click", () => {
+      collect();
+      loc.added.push({ id: "t" + Date.now(), question: "", answer: "" });
+      rows();
+      const last = $$(".qe-row textarea", box).pop(); if (last) last.focus();
+    });
+    $("#qe-save", box).addEventListener("click", () => {
+      collect();
+      const probe = JSON.stringify(loc), prev = localStorage.getItem(QKEY);
+      try { localStorage.setItem(QKEY, probe); } catch (e) {}
+      const n = new Set(quizList().map((q) => q.answer)).size;
+      if (n < 9) {
+        if (prev == null) localStorage.removeItem(QKEY); else localStorage.setItem(QKEY, prev);
+        msg().className = "status bad"; msg().textContent = `ללוח צריך לפחות 9 תשובות שונות. כרגע יש ${n}. הוסיפו שאלות או החזירו שאלות שהסרתם.`;
+        return;
+      }
+      msg().className = "status good"; msg().textContent = `נשמר. בבינגו יש עכשיו ${quizList().length} שאלות.`;
+      onSaved();
+    });
+    $("#qe-reset", box).addEventListener("click", () => {
+      try { localStorage.removeItem(QKEY); } catch (e) {}
+      loc = { hidden: [], edits: {}, added: [] }; rows();
+      msg().className = "status good"; msg().textContent = "חזרנו לשאלות המקוריות של האתר.";
+      onSaved();
+    });
+  }
+
   function renderBingo(app, teacher) {
     Sound.preload(["xylo", "perc:woodblock-hi", "perc:timpani", "perc:cymbal"]);
     const s = DATA.site;
-    const quiz = DATA.quiz || [];
+    let quiz = quizList();
     let board = [], marked = new Set(), lineWon = false, fullWon = false;
     let called = [], current = null, showAns = false;
     function newBoard() {
@@ -2337,7 +2412,15 @@
             <div class="row board-foot"><p class="status" id="b-msg"></p><button class="btn ghost" type="button" id="new-board">לוח חדש</button></div>
           </section>
         </div>
-        <p class="row">${teacher ? (isAdmin() ? `<a class="btn ghost" href="admin/" target="_blank" rel="noopener">עריכת השאלות (פאנל הניהול)</a>` : "") : `<a class="btn ghost" href="#/t/bingo">פאנל מורה - לשנות ולהחליף שאלות</a>`}
+        ${teacher ? `<details class="panel q-edit" id="q-edit">
+          <summary class="btn ghost">הסרה, החלפה והוספה של שאלות</summary>
+          <p class="lead">אפשר להסיר שאלה, לשנות את הנוסח או את התשובה, ולהוסיף שאלות משלכם. השינויים נשמרים במכשיר הזה בלבד, ולא משנים את האתר אצל אחרים. בבינגו של התלמידים במכשיר הזה יופיעו השאלות החדשות.</p>
+          <ol class="qe-list" id="qe-list"></ol>
+          <div class="row"><button class="btn ghost" type="button" id="qe-add">הוספת שאלה</button><button class="btn" type="button" id="qe-save">שמירת השאלות</button><button class="btn ghost" type="button" id="qe-reset">חזרה לשאלות המקוריות</button></div>
+          <p class="status" id="qe-msg" role="status"></p>
+          ${isAdmin() ? `<p style="margin:12px 0 0"><a class="btn ghost" href="admin/" target="_blank" rel="noopener">שינוי קבוע באתר לכולם (פאנל הניהול)</a></p>` : ""}
+        </details>` : ""}
+        <p class="row">${teacher ? "" : `<a class="btn ghost" href="#/t/bingo">פאנל מורה - לשנות ולהחליף שאלות</a>`}
           ${teacher ? `<a class="btn ghost" href="${esc(s.printFile)}" target="_blank" rel="noopener">${esc(s.printLabel)}</a>` : ""}</p>
         <footer class="foot"><span class="credit">${mixed(s.credit)}</span><span class="foot-links"><a href="#/access">${esc(DATA.site.a11yLink || "הצהרת נגישות")}</a></span></footer>
       </main>`;
@@ -2454,6 +2537,7 @@
     }
     $("#new-board", app).addEventListener("click", () => { newBoard(); drawBoard(); });
     drawCaller(); drawBoard();
+    if (teacher) quizEditor(app, () => { quiz = quizList(); called = []; current = null; showAns = false; newBoard(); drawCaller(); drawBoard(); });
   }
 
   /* ---------------- start ---------------- */
