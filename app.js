@@ -337,6 +337,7 @@
       <div class="pz-title">
         <h2 class="pz-h"><span class="pz-60">60</span><span class="pz-min">דק׳</span></h2>
         <p class="pz-sub">המרוץ נגד הקצב</p>
+        <p class="pz-credit">יוצרת האתר והמופע: ליאור טל</p>
       </div>
       <div class="pz-screen">
         <div class="pz-top">
