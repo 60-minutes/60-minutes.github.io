@@ -822,7 +822,7 @@
         atTime(when, () => beats.forEach((b, k) => b.classList.toggle("now", k === beat)));
       }
       if (layers.shaker) {
-        const acc = (sub === 0 || sub === 3) ? 0.45 + 0.55 * s : 0.45 - 0.2 * s;
+        const acc = sub === 3 ? 0.45 + 0.55 * s : sub === 0 ? 0.45 : 0.45 - 0.2 * s; // the downbeat stays soft: a loud thumb on top of the surdo made it sound harsh
         Sound.perc(PANDEIRO_HIT[sub], { when, gain: acc * g("engine") });
       }
       const bell = AGOGO[i % 16];
