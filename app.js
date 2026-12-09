@@ -1068,11 +1068,17 @@
     bpm.addEventListener("input", bpmLabel); bpmLabel();
 
     function words() { const p = phrases(meter); return p[sel[meter]] || p[0] || Array.from({ length: meter }, (_, i) => String(i + 1)); }
+    // "שו-קו-לד   ו-ניל": syllables joined inside each group of the meter (3 + 2), a gap between the groups
+    function chipText(p) {
+      const a = ACC[meter]; if (!a || a.length < 2) return p.join(" ");
+      const groups = a.map((st, k) => p.slice(st, a[k + 1] == null ? p.length : a[k + 1]).map((w) => w.replace(/-$/, "")).join("-"));
+      return groups.join("\u2003\u2003");
+    }
     function renderBeats() {
       const w = words();
       $("#beats", root).innerHTML = Array.from({ length: meter }, (_, i) =>
-        `<div class="beat ${ACC[meter].includes(i) ? "acc" : ""}"><span class="n">${i + 1}</span><span class="w">${esc(w[i] || "")}</span></div>`).join("");
-      $("#phr", root).innerHTML = phrases(meter).map((p, i) => `<button class="chip ${i === sel[meter] ? "on" : ""}" type="button" data-i="${i}">${esc(p.join(" "))}</button>`).join("");
+        `<div class="beat ${ACC[meter].includes(i) ? "acc" : ""} ${meter === 5 && i === 3 ? "gap" : ""}"><span class="n">${i + 1}</span><span class="w">${esc(w[i] || "")}</span></div>`).join("");
+      $("#phr", root).innerHTML = phrases(meter).map((p, i) => `<button class="chip ${i === sel[meter] ? "on" : ""}" type="button" data-i="${i}">${esc(chipText(p))}</button>`).join("");
       $$("#phr .chip", root).forEach((c) => c.addEventListener("click", () => { sel[meter] = Number(c.dataset.i); renderBeats(); }));
       $("#syl", root).innerHTML = Array.from({ length: meter }, (_, i) => `<input type="text" aria-label="פעימה ${i + 1}" placeholder="${i + 1}" value="${esc(w[i] || "")}">`).join("")
         + `<button class="btn ghost" type="button" id="add">הוספה</button>`;
@@ -1199,7 +1205,8 @@
       if (j < meter) {
         const n = j + 1;
         Sound.perc("count-" + n, { when: t, gain: 1 });
-        Sound.perc("claves", { when: t, gain: j === 0 ? 0.7 : 0.45 });
+        Sound.perc("claves", { when: t, gain: ACC[meter].includes(j) ? 0.75 : 0.32 }); // accents on 1 and 4, like the music
+        atTime(t, () => $$("#beats .beat", root).forEach((b, k) => b.classList.toggle("now", k === j)));
         atTime(t, () => { countBox.hidden = false; countBox.textContent = n; countBox.classList.remove("pop"); void countBox.offsetWidth; countBox.classList.add("pop"); });
         if (j === meter - 1) atTime(t + bd * 0.9, () => { countBox.hidden = true; });
         return bd;
