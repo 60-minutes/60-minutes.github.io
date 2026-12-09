@@ -366,7 +366,7 @@
         <h1 class="section-title">${esc(s.teacherGateTitle)}</h1>
         <p>${esc(s.teacherGateText)}</p>
         <label class="sr-only" for="code">קוד מורה</label>
-        <input id="code" type="password" inputmode="numeric" autocomplete="off" required>
+        <input id="code" type="password" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
         <button class="btn big" type="submit">כניסה</button>
         <p class="status" id="gate-msg" hidden></p>
       </form></main>`;
@@ -374,7 +374,9 @@
     $("#code").focus();
     $("#gate").addEventListener("submit", (e) => {
       e.preventDefault();
-      if ($("#code").value.trim() === String(s.teacherCode).trim()) {
+      // spaces, geresh and quote marks are ignored, so "60דק", "60 דק" and "60 דק׳" all work
+      const norm = (v) => String(v).replace(/[\s'"\u05F3\u05F4\u2018\u2019\u201C\u201D`]/g, "").toLowerCase();
+      if (norm($("#code").value) === norm(s.teacherCode)) {
         sessionStorage.setItem(TEACHER_KEY, "1");
         route();
       } else {
