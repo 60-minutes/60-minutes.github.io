@@ -182,7 +182,7 @@ img { max-width: 100%; display: block; }
 
 .foot {
   margin: 48px 0 30px; padding-top: 18px; border-top: 1px solid var(--glass-border);
-  font-size: 14px; color: var(--text-faint);
+  font-size: 14px; color: var(--text-dim);
   display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; align-items: center;
 }
 .foot a { font-weight: 500; color: var(--gold); min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
@@ -299,7 +299,7 @@ img { max-width: 100%; display: block; }
 .beats.bars2 { gap: 6px; flex-wrap: nowrap; }
 .beats.bars2 .beat { min-width: 0; flex: 1 1 0; padding-inline: 2px; }
 .beats.bars2 .beat:nth-child(5) { margin-inline-start: 10px; }
-.beats.bars2 .beat .w { font-size: 11px; white-space: nowrap; }
+.beats.bars2 .beat .w { font-size: 12px; white-space: nowrap; }
 /* metallophone: five light-blue aluminium bars, the same colour, each held by two pins */
 .xylo { max-width: 460px; margin-inline: auto; padding: 14px 10px; border-radius: 16px; background: linear-gradient(180deg, #2a1d12, #1a120b); border: 1px solid rgba(255, 255, 255, .08); box-shadow: inset 0 2px 10px rgba(0, 0, 0, .6); }
 .xylo button {
@@ -315,7 +315,7 @@ img { max-width: 100%; display: block; }
 }
 .xylo button::before { top: 12px; }
 .xylo button::after { bottom: 12px; }
-.xylo button small { font-size: 12px; font-weight: 600; opacity: .7; }
+.xylo button small { font-size: 13px; font-weight: 600; }
 .xylo button.hit { transform: translateY(3px); filter: brightness(1.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 0 30px -2px #8fd6f5; }
 .panel h2.step-h { display: flex; align-items: center; gap: 10px; }
 .panel h2.step-h .num {
@@ -497,7 +497,7 @@ details summary { color: var(--gold-soft); }
 .bingo button.wrong { background: var(--crimson); color: #fff; border-color: transparent; animation: bingo-shake .45s; }
 @keyframes bingo-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 .bingo .fold { position: absolute; bottom: 0; inset-inline-end: 0; display: flex; align-items: flex-end; gap: 4px; cursor: pointer; }
-.bingo .fold-txt { font-size: 11px; font-weight: 800; color: #3a2606; padding-bottom: 5px; white-space: nowrap; }
+.bingo .fold-txt { font-size: 12px; font-weight: 800; color: #3a2606; padding-bottom: 5px; white-space: nowrap; }
 .bingo .fold-tri { width: 30px; height: 30px; display: block; border-start-start-radius: 6px;
   background: #fff1c9;
   box-shadow: 2px -2px 6px rgba(0, 0, 0, .22); }
@@ -613,3 +613,11 @@ details summary { color: var(--gold-soft); }
 @keyframes pz-shake { 15%, 55% { transform: translateX(-5px); } 35%, 75% { transform: translateX(5px); } 90% { transform: translateX(-2px); } }
 @media (prefers-reduced-motion: reduce) { .pz-screen.alarm, .pz-screen.alarm.hit, .pz-alert.show svg { animation: none; } }
 .pz-credit { contain: inline-size; margin: 16px 0 0; text-align: center; white-space: nowrap; font: 500 clamp(17px, 2.4vw, 23px)/1.4 Heebo, sans-serif; color: rgba(242, 238, 230, .8); }
+
+/* accessibility: left-to-right bits (3 + 2, Take Five) keep their order inside Hebrew text */
+.ltr { display: inline-block; direction: ltr; unicode-bidi: isolate; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.a11y-page { margin-top: 28px; }
+.a11y-page h2 { margin-top: 22px; }
+.a11y-page a { color: var(--gold-soft); }
+.en-run { white-space: nowrap; }

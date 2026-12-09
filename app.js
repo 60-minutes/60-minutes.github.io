@@ -1,5 +1,5 @@
 /* =====================================================================
-   יום מוזיקלי - אפליקציה
+   60 דק׳. המרוץ נגד הקצב - אפליקציה
    כל הצלילים מגיעים מהקלטות (sounds.js). אין כאן אוסילטורים, מידי או סינתיסייזר.
    התוכן נטען מ-content/data.json ונערך בפאנל הניהול (/admin).
    ===================================================================== */
@@ -11,7 +11,10 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // text with no Hebrew letters (like "3 + 2") is shown left-to-right so it is not flipped
-  const bidi = (t) => /[\u0590-\u05FF]/.test(String(t)) ? esc(t) : `<span dir="ltr">${esc(t)}</span>`;
+  const bidi = (t) => /[\u0590-\u05FF]/.test(String(t)) ? esc(t) : `<span class="ltr" dir="ltr"${/[A-Za-z]/.test(String(t)) ? ' lang="en"' : ""}>${esc(t)}</span>`;
+  // Hebrew text with English names inside (the credit line): each English run keeps its own left-to-right order
+  const mixed = (t) => String(t || "").split(/(?<=\.)\s+/).map(mixedLine).join("<br>");
+  const mixedLine = (t) => String(t || "").split(/([A-Za-z][A-Za-z0-9.\- ]*[A-Za-z0-9])/).map((x, k) => (k % 2 ? `<span class="en-run" dir="ltr" lang="en">${esc(x)}</span>` : esc(x))).join("");
   const rand = (n) => Math.floor(Math.random() * n);
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const ICON = {
@@ -258,6 +261,8 @@
   /* ---------------- teacher mode ---------------- */
   const TEACHER_KEY = "yom_muzikali_teacher";
   const isTeacher = () => sessionStorage.getItem(TEACHER_KEY) === "1";
+  // signed in to the admin panel (Sveltia CMS) in this browser: only then show buttons that save to the site
+  const isAdmin = () => { try { const u = JSON.parse(localStorage.getItem("sveltia-cms.user") || "null"); return !!(u && u.token); } catch (e) { return false; } };
 
   /* ---------------- router ---------------- */
   let cleanup = null;
@@ -277,6 +282,7 @@
     }
     if (parts[0] === "u" && unitById(parts[1])) return renderUnit(app, unitById(parts[1]), false);
     if (parts[0] === "bingo") return renderBingo(app, false);
+    if (parts[0] === "access") return renderAccess(app);
     return renderHome(app);
   }
 
@@ -455,7 +461,7 @@
         <h1 class="sr-only">${esc(words[0])}</h1>
         <h2 class="section-title">${esc(s.studentsHeading)}</h2>
         ${stationList(false)}
-        <footer class="foot"><span>${esc(s.credit)}</span><a href="#/t">${esc(s.teacherLink)}</a></footer>
+        <footer class="foot"><span class="credit">${mixed(s.credit)}</span><span class="foot-links"><a href="#/access">${esc(DATA.site.a11yLink || "הצהרת נגישות")}</a><a href="#/t">${esc(s.teacherLink)}</a></span></footer>
       </main>`;
     bindLogout(app);
     bindPoster(app);
@@ -469,6 +475,43 @@
         setTimeout(() => b.classList.remove("hit"), 140);
       });
     });
+  }
+
+  /* ---------------- accessibility statement (תקנות הנגישות 2013, ת"י 5568) ---------------- */
+  function renderAccess(app) {
+    const s = DATA.site;
+    const tel = String(s.a11yContactPhone || "").replace(/[^\d+]/g, "");
+    const contact = [
+      s.a11yContactName ? `<li>שם: ${esc(s.a11yContactName)}</li>` : "",
+      s.a11yContactPhone ? `<li>טלפון: <a href="tel:${esc(tel)}"><bdi>${esc(s.a11yContactPhone)}</bdi></a></li>` : "",
+      s.a11yContactEmail ? `<li>דוא"ל: <a href="mailto:${esc(s.a11yContactEmail)}"><bdi>${esc(s.a11yContactEmail)}</bdi></a></li>` : ""].join("");
+    app.innerHTML = `${topbar(isTeacher())}
+      <main class="wrap"><article class="info a11y-page">
+        <h1 class="section-title">${esc(s.a11yLink || "הצהרת נגישות")}</h1>
+        <p>אנחנו רוצים שכל ילד, הורה ומורה יוכלו להשתמש באתר. האתר נבנה לפי תקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), התשע"ג-2013, ולפי התקן הישראלי 5568 (המבוסס על הנחיות WCAG 2.0 ברמה AA).</p>
+        <h2>מה עשינו באתר</h2>
+        <ul>
+          <li>האתר בעברית, מימין לשמאל, ועובד במחשב, בטלפון ובאייפד.</li>
+          <li>אפשר להגדיל את הדף (זום) בלי שהתוכן ייחתך.</li>
+          <li>כל הכפתורים, הקישורים והמחוונים פועלים גם במקלדת, ומסגרת זהב מסמנת איפה נמצאים.</li>
+          <li>לכפתורים, למחוונים ולשדות יש שמות שקוראי מסך מקריאים.</li>
+          <li>הטקסט בניגודיות מספקת מול הרקע הכהה.</li>
+          <li>מי שהגדיר במכשיר "הפחתת תנועה" לא יקבל את האנימציות, הקונפטי וההבהוב.</li>
+          <li>אין באתר הבהובים מהירים.</li>
+        </ul>
+        <h2>מה עדיין לא נגיש</h2>
+        <ul>
+          <li>האתר עוסק במוזיקה, ולכן רוב המשחקים מבוססים על שמיעה. לכל תחנה יש בפאנל המורה הסבר כתוב ופעילויות לכיתה שאפשר לעשות גם בלי המשחק.</li>
+          <li>משחק הדבורה ומשחק הנסיעה מצוירים על המסך ואינם מתאימים לקוראי מסך. משחק הנסיעה עובד גם במקלדת (חיצים).</li>
+          <li>בסרטון הפנדרו ובהקלטות המוזיקה אין דיבור, ולכן אין בהם כתוביות. מתחת לסרטון יש הסבר כתוב.</li>
+        </ul>
+        <h2>נתקלתם בבעיה?</h2>
+        <p>נשמח לשמוע ולתקן. אפשר לפנות לרכזת הנגישות של האתר:</p>
+        ${contact ? `<ul>${contact}</ul>` : ""}
+        <p>הצהרה זו עודכנה בתאריך <bdi>${esc(s.a11yDate || "")}</bdi>.</p>
+      </article>
+      <footer class="foot"><span class="credit">${mixed(s.credit)}</span><span class="foot-links"><a href="#/">חזרה לדף הבית</a></span></footer></main>`;
+    bindLogout(app);
   }
 
   /* ---------------- teacher gate + home ---------------- */
@@ -507,7 +550,7 @@
         <section class="hero"><div class="hero-kicker"><span class="rec-dot"></span><span>${esc(DATA.site.title)}</span></div><h1><span class="gold">${esc(s.teacherGateTitle)}</span></h1><div class="hero-line" aria-hidden="true"></div><p>${esc(s.teacherIntro)}</p></section>
         ${stationList(true)}
         <p style="margin-top:22px"><a class="btn ghost" href="${esc(s.printFile)}" target="_blank" rel="noopener">${esc(s.printLabel)}</a></p>
-        <footer class="foot"><span>${esc(s.credit)}</span></footer>
+        <footer class="foot"><span class="credit">${mixed(s.credit)}</span><span class="foot-links"><a href="#/access">${esc(DATA.site.a11yLink || "הצהרת נגישות")}</a></span></footer>
       </main>`;
     bindLogout(app);
   }
@@ -706,7 +749,7 @@
         ${info}
         <div id="game"></div>
         ${videoSection(u)}
-        <footer class="foot"><span>${esc(DATA.site.credit)}</span>${teacher ? "" : `<a href="#/">כל התחנות</a>`}</footer>
+        <footer class="foot"><span class="credit">${mixed(DATA.site.credit)}</span><span class="foot-links"><a href="#/access">${esc(DATA.site.a11yLink || "הצהרת נגישות")}</a>${teacher ? "" : `<a href="#/">כל התחנות</a>`}</span></footer>
       </main>`;
     bindLogout(app);
     const game = GAMES[u.gameType];
@@ -750,7 +793,7 @@
       </section>
       <section class="panel">
         <h2>הריצה</h2>
-        <p class="lead">המוטיב חוזר שוב ושוב, מהר יותר וחזק יותר, עד שכל התזמורת מתפרצת בפורטה.</p>
+        <p class="lead">המוטיב חוזר שוב ושוב, צפוף יותר וחזק יותר, עד שכל התזמורת מתפרצת בפורטה.</p>
         <button class="btn big" type="button" id="run">${ICON.play}<span>השמיעו את הריצה</span></button>
       </section>`;
 
@@ -868,7 +911,7 @@
           <div class="sub">
           <div class="mix-grid">${MIX_LAYERS.map(([k, name, max]) => `<label class="slider"><span class="top">${name} <span class="val" id="mx-${k}-val"></span></span>
             <input type="range" min="0" max="${max}" step="5" data-mx="${k}"></label>`).join("")}</div>
-          ${teacher ? `<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="mx-save">שמירת המיקס כברירת מחדל באתר</button>
+          ${teacher ? `<div class="row" style="margin-top:12px">${isAdmin() ? `<button class="btn ghost" type="button" id="mx-save">שמירת המיקס כברירת מחדל באתר</button>` : ""}
             <button class="btn ghost" type="button" id="mx-reset">חזרה למיקס השמור</button></div><p class="mx-msg" id="mx-msg" role="status"></p>` : ""}
           </div>
         </details>
@@ -905,7 +948,7 @@
     if (teacher) {
       const msg = $("#mx-msg", root);
       $("#mx-reset", root).addEventListener("click", () => { mixSet(savedMix()); msg.textContent = ""; });
-      $("#mx-save", root).addEventListener("click", async () => {
+      if ($("#mx-save", root)) $("#mx-save", root).addEventListener("click", async () => {
         msg.textContent = "שומר...";
         const m = {}; MIX_KEYS.forEach((k) => { m[k] = mix[k]; });
         try {
@@ -1196,7 +1239,7 @@
           <p class="lb-title">כל הכבוד! הגעתם לשלב <b id="lb-stage"></b>. מלאו את הפרטים כדי להיכנס לטבלה:</p>
           <div class="lb-fields">
             <label>שם<input id="lb-name" type="text" maxlength="20" autocomplete="off" required></label>
-            <label>כיתה<input id="lb-class" type="text" maxlength="10" autocomplete="off" placeholder="למשל ה'2"></label>
+            <label>כיתה<input id="lb-class" type="text" maxlength="10" autocomplete="off" placeholder="למשל ה׳2"></label>
             <label>בית ספר<input id="lb-school" type="text" maxlength="30" autocomplete="off"></label>
           </div>
           <div class="row"><button class="btn" type="submit">שמירה בטבלה</button><button class="btn ghost" type="button" id="lb-skip">בלי לשמור</button></div>
@@ -2243,9 +2286,9 @@
             <div class="row board-foot"><p class="status" id="b-msg"></p><button class="btn ghost" type="button" id="new-board">לוח חדש</button></div>
           </section>
         </div>
-        <p class="row">${teacher ? `<a class="btn ghost" href="admin/" target="_blank" rel="noopener">עריכת השאלות (פאנל הניהול)</a>` : `<a class="btn ghost" href="#/t/bingo">פאנל מורה- לשנות ולהחליף שאלות</a>`}
+        <p class="row">${teacher ? (isAdmin() ? `<a class="btn ghost" href="admin/" target="_blank" rel="noopener">עריכת השאלות (פאנל הניהול)</a>` : "") : `<a class="btn ghost" href="#/t/bingo">פאנל מורה - לשנות ולהחליף שאלות</a>`}
           ${teacher ? `<a class="btn ghost" href="${esc(s.printFile)}" target="_blank" rel="noopener">${esc(s.printLabel)}</a>` : ""}</p>
-        <footer class="foot"><span>${esc(s.credit)}</span></footer>
+        <footer class="foot"><span class="credit">${mixed(s.credit)}</span><span class="foot-links"><a href="#/access">${esc(DATA.site.a11yLink || "הצהרת נגישות")}</a></span></footer>
       </main>`;
     bindLogout(app);
 
@@ -2350,8 +2393,8 @@
         <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>${teacher ? "שאלות להקראה" : "השאלות"}</h2><span class="badge">הוקראו ${called.length} / ${quiz.length}</span></div>
         <div class="sub" style="margin-bottom:12px;min-height:96px">
           ${current ? `<p class="question" style="margin:0 0 10px">${esc(current.question)}</p>${showAns ? `<p style="margin:0 0 10px"><span class="badge">${bidi(current.answer)}</span></p>` : ""}`
-          : `<p style="margin:0 0 10px;color:var(--muted)">לחצו על "התחל" כדי לקבל את השאלה הראשונה.</p>`}
-          <div class="row"><button class="btn" type="button" id="next" ${left.length ? "" : "disabled"}>${!left.length ? "כל השאלות הוקראו" : called.length ? "שאלה הבאה" : "התחל"}</button></div>
+          : `<p style="margin:0 0 10px;color:var(--muted)">לחצו על "התחילו" כדי לקבל את השאלה הראשונה.</p>`}
+          <div class="row"><button class="btn" type="button" id="next" ${left.length ? "" : "disabled"}>${!left.length ? "כל השאלות הוקראו" : called.length ? "שאלה הבאה" : "התחילו"}</button></div>
         </div>
         <div class="row stretch"><button class="btn ghost" type="button" id="reveal" ${current ? "" : "disabled"}>${showAns ? "הסתרת התשובה" : "הצגת התשובה"}</button><button class="btn ghost" type="button" id="reset">איפוס</button></div>`;
       $("#next", box).addEventListener("click", () => { if (!left.length) return; current = left[rand(left.length)]; called.push(current.id); showAns = false; drawCaller(); });

@@ -15,7 +15,7 @@ collections:
     label: "תוכן האתר"
     files:
       - name: "data"
-        label: "יום מוזיקלי - כל התוכן"
+        label: "60 דק׳ - כל התוכן"
         file: "content/data.json"
         format: "json"
         fields:
@@ -38,6 +38,11 @@ collections:
               - { name: "printLabel", label: "טקסט הכפתור של קובץ ההדפסה", widget: "string" }
               - { name: "printFile", label: "קובץ ההדפסה (PDF)", widget: "file" }
               - { name: "credit", label: "שורת הקרדיט בתחתית", widget: "text" }
+              - { name: "a11yLink", label: "הצהרת נגישות: טקסט הקישור", widget: "string", required: false }
+              - { name: "a11yContactName", label: "הצהרת נגישות: שם איש/אשת הקשר", widget: "string", required: false }
+              - { name: "a11yContactPhone", label: "הצהרת נגישות: טלפון", widget: "string", required: false }
+              - { name: "a11yContactEmail", label: "הצהרת נגישות: דוא\"ל", widget: "string", required: false }
+              - { name: "a11yDate", label: "הצהרת נגישות: תאריך עדכון", widget: "string", required: false }
 
           - name: "units"
             label: "התחנות (יחידות הלימוד)"
