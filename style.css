@@ -348,7 +348,6 @@ details summary { color: var(--gold-soft); }
   transition: background .2s, box-shadow .2s, transform .2s var(--ease);
 }
 .bingo button.on { background: linear-gradient(135deg, var(--gold-soft), var(--gold) 55%, #b97f1e); color: #1a1206; border-color: transparent; transform: scale(.97); }
-.bingo button.line { box-shadow: 0 0 0 2px var(--crimson), 0 0 26px -4px var(--crimson-glow); }
 .question { font-size: clamp(19px, 4.6vw, 26px); font-weight: 700; line-height: 1.4; }
 
 /* teacher info */
@@ -537,3 +536,6 @@ details summary { color: var(--gold-soft); }
 .lb .lb-stage { font-weight: 800; color: var(--gold-soft); }
 .lb .lb-meta { grid-column: 2 / 4; font-size: 13px; color: var(--text-dim); }
 .lb li:nth-child(-n+3) .lb-rank { font-size: 22px; }
+
+/* bingo confetti over the whole screen, never blocks a tap */
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }

@@ -2155,6 +2155,43 @@
         drawBoard();
       }));
     }
+    // confetti: a small burst from the board for a line, a big shower over the whole screen for a full board
+    function celebrate(full) {
+      const t = Sound.now() + 0.02;
+      if (full) {
+        [72, 76, 79, 84].forEach((n, i) => Sound.note("xylo", n, { when: t + i * 0.09, gain: 0.6 }));
+        Sound.perc("timpani", { when: t, gain: 0.7 }); Sound.perc("cymbal", { when: t + 0.36, gain: 0.45 });
+      } else [72, 79].forEach((n, i) => Sound.note("xylo", n, { when: t + i * 0.1, gain: 0.55 }));
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const cv = document.createElement("canvas"); cv.className = "confetti"; document.body.appendChild(cv);
+      const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, Hh = innerHeight;
+      cv.width = W * dpr; cv.height = Hh * dpr; const c = cv.getContext("2d"); c.scale(dpr, dpr);
+      const COLORS = ["#E5A93C", "#f3c977", "#fff1c9", "#F2EEE6", "#8fd6f5", "#e0263a", "#7bd389"];
+      const br = $("#board", app).getBoundingClientRect(), ps = [];
+      const add = (x, y, vx, vy, sz) => ps.push({ x, y, vx, vy, sz, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, col: COLORS[rand(COLORS.length)], round: Math.random() < 0.3, sway: Math.random() * 6 });
+      if (full) {
+        for (let k = 0; k < 220; k++) add(Math.random() * W, -20 - Math.random() * Hh * 0.6, (Math.random() - 0.5) * 60, 80 + Math.random() * 140, 7 + Math.random() * 6);
+        for (const side of [0, 1]) for (let k = 0; k < 70; k++) { const a = (side ? -1 : 1) * (0.35 + Math.random() * 0.55); add(side ? W : 0, Hh * 0.85, Math.sin(a) * (500 + Math.random() * 450), -Math.cos(a) * (600 + Math.random() * 500), 7 + Math.random() * 5); }
+      } else {
+        const x0 = br.left + br.width / 2, y0 = br.top + br.height / 2;
+        for (let k = 0; k < 70; k++) { const a = Math.random() * Math.PI * 2, v = 180 + Math.random() * 320; add(x0, y0, Math.cos(a) * v, Math.sin(a) * v - 220, 5 + Math.random() * 4); }
+      }
+      const life = full ? 5.5 : 2.4; let t0 = performance.now(), prev = t0;
+      (function step(now) {
+        const dt = Math.min(0.04, (now - prev) / 1000), el = (now - t0) / 1000; prev = now;
+        c.clearRect(0, 0, W, Hh);
+        const fade = Math.min(1, (life - el) / 0.8);
+        ps.forEach((p) => {
+          p.vy += 520 * dt; p.vx *= 1 - 1.6 * dt; p.vy = Math.min(p.vy, 170 + p.sz * 6);
+          p.x += (p.vx + Math.sin(el * 3 + p.sway) * 30) * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+          c.save(); c.globalAlpha = Math.max(0, fade); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.col;
+          if (p.round) { c.beginPath(); c.arc(0, 0, p.sz * 0.4, 0, Math.PI * 2); c.fill(); }
+          else c.fillRect(-p.sz / 2, -p.sz * 0.3 * Math.abs(Math.cos(p.rot * 1.7)) - 1, p.sz, p.sz * 0.6 * Math.abs(Math.cos(p.rot * 1.7)) + 2);
+          c.restore();
+        });
+        if (el < life && cv.isConnected) requestAnimationFrame(step); else cv.remove();
+      })(t0);
+    }
     // the square turns over like a page and opens big over the board, with more to read
     function showInfo(i, cell) {
       const q = infoFor(board[i]); if (!q) return;
