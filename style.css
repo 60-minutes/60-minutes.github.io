@@ -621,3 +621,4 @@ details summary { color: var(--gold-soft); }
 .a11y-page h2 { margin-top: 22px; }
 .a11y-page a { color: var(--gold-soft); }
 .en-run { white-space: nowrap; }
+.pz-eyebrow { contain: inline-size; margin: 0 0 14px; text-align: center; white-space: nowrap; font: 600 clamp(15px, 1.9vw, 19px)/1.3 Heebo, sans-serif; color: #E5A93C; letter-spacing: .04em; }
