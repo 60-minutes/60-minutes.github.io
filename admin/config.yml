@@ -105,6 +105,10 @@ collections:
               - { name: "surdo-soft", label: "סורדו / תוף בס - מכה רכה", widget: "file", required: false }
               - { name: "surdo-orig-2", label: "סורדו של הסמבה - פעימה 2 (כבדה)", widget: "file", required: false }
               - { name: "surdo-orig-1", label: "סורדו של הסמבה - פעימה 1 (רכה)", widget: "file", required: false }
+              - { name: "mood-suspicion", label: "בטהובן, שיחה ללא מילים - חשד", widget: "file", required: false }
+              - { name: "mood-fight", label: "בטהובן, שיחה ללא מילים - מריבה", widget: "file", required: false }
+              - { name: "mood-love", label: "בטהובן, שיחה ללא מילים - התאהבות", widget: "file", required: false }
+              - { name: "mood-laugh", label: "בטהובן, שיחה ללא מילים - צחוק", widget: "file", required: false }
               - { name: "shaker", label: "רעשן (גאנזה)", widget: "file", required: false }
               - { name: "cowbell", label: "פעמון אגוגו (הגובה משתנה אוטומטית)", widget: "file", required: false }
               - { name: "engine", label: "סמבה: צליל המנוע (מכה קצרה וחדה)", widget: "file", required: false }

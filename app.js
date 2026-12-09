@@ -590,7 +590,7 @@
 
   /* ---------- 1. Beethoven: emotion machine + motif counting ---------- */
   GAMES.beethoven = function (root) {
-    Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:b5-suspicion", "perc:b5-fight", "perc:b5-love", "perc:b5-run", "perc:b5-count1", "perc:b5-count2", "perc:b5-count3", "perc:b5-count4", "perc:b5-count5", "perc:b5-count6", "perc:b5-count7", "perc:b5-count8", "perc:b5-count1b", "perc:b5-count3b"]);
+    Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:mood-suspicion", "perc:mood-fight", "perc:mood-love", "perc:mood-laugh", "perc:b5-run", "perc:b5-count1", "perc:b5-count2", "perc:b5-count3", "perc:b5-count4", "perc:b5-count5", "perc:b5-count6", "perc:b5-count7", "perc:b5-count8", "perc:b5-count1b", "perc:b5-count3b"]);
     root.innerHTML = `
       <section class="panel">
         <h2>שיחה ללא מילים</h2>
@@ -626,11 +626,12 @@
       Sound.perc(key, { when: t, gain: o.gain == null ? 1 : o.gain, rate });
       if (o.dots) { HITS.forEach((h, i) => light(t + h / rate, i)); light(t + (o.len || 1.4) / rate, -1); }
     }
+    // Lior's own recordings of the motif "spoken" in four moods
     const MOODS = {
-      suspicion: (t) => clip("b5-suspicion", t, { gain: 0.55 }),
-      fight: (t) => clip("b5-fight", t, { gain: 1 }),
-      love: (t) => clip("b5-love", t, { gain: 0.75 }),
-      laugh: (t) => { clip("b5-motif1", t, { rate: 1.5, gain: 0.9, dots: true, len: 0.9 }); clip("b5-motif2", t + 0.62, { rate: 1.68, gain: 0.9, dots: true, len: 0.9 }); clip("b5-motif1", t + 1.2, { rate: 2, gain: 0.85, dots: true, len: 1.2 }); }
+      suspicion: (t) => Sound.perc("mood-suspicion", { when: t }),
+      fight: (t) => Sound.perc("mood-fight", { when: t }),
+      love: (t) => Sound.perc("mood-love", { when: t }),
+      laugh: (t) => Sound.perc("mood-laugh", { when: t })
     };
     $$("#moods .choice", root).forEach((b) => b.addEventListener("click", () => {
       $$("#moods .choice", root).forEach((x) => x.classList.toggle("on", x === b));
