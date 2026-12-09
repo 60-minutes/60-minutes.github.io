@@ -1392,7 +1392,7 @@
 
   /* ---------- 5. Pentatonic xylophone ---------- */
   GAMES.pentatonic = function (root) {
-    Sound.preload(["vib", "marimba", "perc:gong", "perc:finger-cymbal", "perc:cymbal-choke", "perc:woodblock-hi", "perc:woodblock-lo", "perc:claves", "perc:tumba", "perc:conga", "perc:shaker"]);
+    Sound.preload(["vib", "marimba", "perc:gong", "perc:conga-open", "perc:conga-mute", "perc:conga-mute2", "perc:quinto-slap", "perc:tumba-open", "perc:finger-cymbal", "perc:cymbal-choke", "perc:woodblock-hi", "perc:woodblock-lo", "perc:claves", "perc:tumba", "perc:conga", "perc:shaker"]);
     const NOTES = [{ n: "דו", m: 72 }, { n: "רה", m: 74 }, { n: "מי", m: 76 }, { n: "סול", m: 79 }, { n: "לה", m: 81 }];
     root.innerHTML = `
       <section class="panel">
@@ -1518,7 +1518,9 @@
         if (s === 0) Sound.note("marimba", 48, { when: t, gain: 0.75 });
         if (s === 4) Sound.note("marimba", 55, { when: t, gain: 0.65 });
         if (s === 3 || s === 7) Sound.note("marimba", 67, { when: t, gain: 0.35 });
-        if (s === 1 || s === 4 || s === 6) Sound.perc("claves", { when: t, gain: 0.3 });
+        // a real conga set (quinto, conga, tumba) playing a tumbao: soft muted strokes, a slap on 2, two open tones on 4
+        const TUMBAO = [["conga-mute", 0.32], ["conga-mute2", 0.22], ["quinto-slap", 0.5], ["conga-mute2", 0.22], ["conga-mute", 0.3], ["conga-mute2", 0.22], ["conga-open", 0.55], ["tumba-open", 0.6]];
+        Sound.perc(TUMBAO[s][0], { when: t, gain: TUMBAO[s][1] });
       }
       return 0.22;
     });

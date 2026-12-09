@@ -141,6 +141,14 @@ window.SAMPLES = {
   "snare-accent": "sounds/snare-accent.mp3",
   "gong": "sounds/gong.mp3",
   "finger-cymbal": "sounds/finger-cymbal.mp3",
-  "cymbal-choke": "sounds/cymbal-choke.mp3"
+  "cymbal-choke": "sounds/cymbal-choke.mp3",
+  "tambor-hi": "sounds/tambor-hi.mp3",
+  "tambor-lo": "sounds/tambor-lo.mp3",
+  "conga-open": "sounds/conga-open.mp3",
+  "conga-mute": "sounds/conga-mute.mp3",
+  "conga-mute2": "sounds/conga-mute2.mp3",
+  "quinto-slap": "sounds/quinto-slap.mp3",
+  "quinto-open": "sounds/quinto-open.mp3",
+  "tumba-open": "sounds/tumba-open.mp3"
  }
 };
