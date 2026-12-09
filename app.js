@@ -1593,9 +1593,9 @@
         <div class="sub" style="margin-bottom:12px;min-height:96px">
           ${current ? `<p class="question" style="margin:0 0 10px">${esc(current.question)}</p>
             <div class="row"><button class="btn ghost" type="button" id="reveal">${showAns ? "הסתרת התשובה" : "הצגת התשובה"}</button>${showAns ? `<span class="badge">${bidi(current.answer)}</span>` : ""}</div>`
-          : `<p style="margin:0;color:var(--muted)">לחצו על "שאלה הבאה" כדי להתחיל.</p>`}
+          : `<p style="margin:0;color:var(--muted)">לחצו על "התחל" כדי לקבל את השאלה הראשונה.</p>`}
         </div>
-        <div class="row stretch"><button class="btn" type="button" id="next" ${left.length ? "" : "disabled"}>${left.length ? "שאלה הבאה" : "כל השאלות הוקראו"}</button><button class="btn ghost" type="button" id="reset">איפוס</button></div>`;
+        <div class="row stretch"><button class="btn" type="button" id="next" ${left.length ? "" : "disabled"}>${!left.length ? "כל השאלות הוקראו" : called.length ? "שאלה הבאה" : "התחל"}</button><button class="btn ghost" type="button" id="reset">איפוס</button></div>`;
       $("#next", box).addEventListener("click", () => { if (!left.length) return; current = left[rand(left.length)]; called.push(current.id); showAns = false; drawCaller(); });
       $("#reset", box).addEventListener("click", () => { called = []; current = null; showAns = false; newBoard(); drawCaller(); drawBoard(); });
       const r = $("#reveal", box); if (r) r.addEventListener("click", () => { showAns = !showAns; drawCaller(); });
