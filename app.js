@@ -201,8 +201,15 @@
       else if (ctx && ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
     });
 
-    const bus = () => (ensure() ? limiter : null); // for a recording that plays through an <audio> element
-    return { context, now, perc, note, playUrl, preload, stopAll, setOverrides, bus, url: percUrl };
+    const bus = () => (ensure() ? limiter : null);
+    // resolves when the engine is running and every sound downloaded so far is decoded (or after 3 s at most)
+    function settled() {
+      const c = ensure(); if (!c) return Promise.resolve();
+      const run = c.state === "running" ? Promise.resolve() : c.resume().catch(() => {});
+      const all = Promise.all([run].concat(Array.from(decoded.values())));
+      return Promise.race([all, new Promise((r) => setTimeout(r, 3000))]);
+    }
+    return { context, now, perc, note, playUrl, preload, stopAll, setOverrides, bus, url: percUrl, settled };
   })();
 
   /* step scheduler (Web Audio clock, so rhythms stay tight on phones too) */
@@ -216,10 +223,19 @@
       while (next < c.currentTime - 0.03) { next += onStep(i, -1); i++; }
       while (next < c.currentTime + 0.15) { next += onStep(i, next); i++; }
     }
+    let wanted = false, gen = 0;
     const loop = {
-      start() { const c = Sound.context(); if (!c) return; next = c.currentTime + 0.08; i = 0; clearInterval(timer); timer = setInterval(tick, 25); tick(); },
-      stop() { clearInterval(timer); timer = null; },
-      get running() { return !!timer; }
+      // the first press waits until every sound is decoded and the engine runs, so the first bar is in time
+      start() {
+        const c = Sound.context(); if (!c) return;
+        wanted = true; const my = ++gen; clearInterval(timer); timer = null;
+        Sound.settled().then(() => {
+          if (!wanted || my !== gen) return;
+          next = Sound.context().currentTime + 0.1; i = 0; timer = setInterval(tick, 25); tick();
+        });
+      },
+      stop() { wanted = false; gen++; clearInterval(timer); timer = null; },
+      get running() { return wanted; }
     };
     loops.add(loop);
     return loop;
