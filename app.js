@@ -1317,7 +1317,9 @@
     let stage = 1, shownStage = 1, bpmNow = 150, tStart = 0, stageT = -9;
     // jump over low barriers, duck under gates; each one gives a coin
     let jumpT = -9, duckT = -9, coins = 0, rowCount = 0, coinT = -9;
-    const actLen = () => Math.max(0.36, bdNow * 0.8);
+    // a jump or a duck lasts about two beats and holds in the air (or low) most of that time, so it is easy to clear an obstacle
+    const actLen = () => Math.max(0.75, bdNow * 2);
+    const actEnv = (a) => a < 0 || a >= 1 ? 0 : a < 0.18 ? Math.sin((Math.PI / 2) * a / 0.18) : a > 0.82 ? Math.sin((Math.PI / 2) * (1 - a) / 0.18) : 1;
     function size() { const r = window.devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); }
     size(); window.addEventListener("resize", size);
     $$("#lvl .chip", root).forEach((c) => c.addEventListener("click", () => { diff = c.dataset.d; $$("#lvl .chip", root).forEach((x) => x.classList.toggle("on", x === c)); }));
@@ -1513,11 +1515,11 @@
       const Y = (p) => HY + (CARY - HY) * sc(p);
       if (running) {
         rows.forEach((r) => {
-          if (r.done || n < r.tb + 0.06) return;
+          if (r.done || n < r.tb + 0.16) return;
           r.done = true;
           if (r.type !== "lane") {
             const d = (r.type === "jump" ? jumpT : duckT) - r.tb;
-            if (d >= -actLen() * 0.8 && d <= 0.08) {
+            if (d >= -actLen() * 0.85 && d <= 0.15) {
               r.ok = true; const onBeat = Math.abs(d) < 0.12;
               coins++; coinT = n; $("#d-coins", root).textContent = coins;
               dscore += onBeat ? 2 : 1; $("#d-score", root).textContent = dscore;
@@ -1532,8 +1534,14 @@
             }
             return;
           }
-          const at = laneAt(r.tb - 0.1);
-          if (r.lanes.some((o) => o.l === at)) {
+          const at = laneAt(r.tb - 0.1), dj = jumpT - r.tb;
+          // a jump also clears an obstacle in the car's lane
+          const jumped = dj >= -actLen() * 0.85 && dj <= 0.15;
+          if (jumped && r.lanes.some((o) => o.l === at)) {
+            r.ok = true; dscore += 1; $("#d-score", root).textContent = dscore;
+            msg = "קפצתם מעל!"; msgT = n; pop = 1;
+            burst(X(0, carOff), CARY - 60, "#E5A93C", 12, 160);
+          } else if (r.lanes.some((o) => o.l === at)) {
             lives--; hurtT = n; $("#d-lives", root).textContent = lives; msg = "אאוץ'"; msgT = n; pop = 1;
             shake = 14; burst(X(0, carOff), CARY - 20, "#E0263A", 26, 260);
             Sound.perc("woodblock-lo", { gain: 0.9 });
@@ -1695,7 +1703,7 @@
           for (let q = -6; q < 8; q++) { cx.beginPath(); const sx = ox - bw / 2 + q * bh * 0.9; cx.moveTo(sx, by + bh); cx.lineTo(sx + bh * 0.45, by + bh); cx.lineTo(sx + bh * 0.45 + bh, by); cx.lineTo(sx + bh, by); cx.fill(); }
           cx.restore();
           const blink = Math.sin(n * 12) > 0;
-          cx.shadowColor = "#ffb347"; cx.shadowBlur = blink ? 16 : 4; cx.fillStyle = blink ? "#ffd27a" : "#8a6420";
+          cx.shadowColor = "#ff2a2a"; cx.shadowBlur = blink ? 16 : 4; cx.fillStyle = blink ? "#ff4040" : "#6e1414"; // a red warning lamp, so it never looks like a coin
           cx.beginPath(); cx.arc(ox, by - u * 0.15, u * 0.14, 0, Math.PI * 2); cx.fill(); cx.shadowBlur = 0;
         } else {
           const sz = u * 1.2, bx = ox - sz / 2, by = oy - sz * 1.15, d = sz * 0.28;
@@ -1712,8 +1720,8 @@
       // it leans into each lane change and bounces lightly on 1 and 4
       {
         const aj = n - jumpT, ad = n - duckT, AL = actLen();
-        const lift = running && aj >= 0 && aj < AL ? Math.sin(Math.PI * aj / AL) * 95 : 0;
-        const squash = running && ad >= 0 && ad < AL ? 1 - 0.45 * Math.sin(Math.PI * Math.min(1, ad / AL)) : 1;
+        const lift = running ? actEnv(aj / AL) * 95 : 0;
+        const squash = running ? 1 - 0.45 * actEnv(ad / AL) : 1;
         const ccx = X(0, carOff), cw = Math.min(LW * 0.78, 118), ch = cw * 0.56, bounce = pulse * 3, cy = CARY - bounce - lift;
         const hurt = n - hurtT < 0.35;
         const P1 = hurt ? ["#ffb0b0", "#ff3b4b", "#a3121f", "#3d0509"] : ["#fff1c9", "#f0b94a", "#b07418", "#3b2405"];
@@ -1914,8 +1922,8 @@
     // lane 0 is on the right: "right" moves toward lane 0
     $("#go-r", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(-1); });
     $("#go-l", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(1); });
-    function jump() { if (!running) return; const n = heard(); if (n - jumpT < actLen() * 0.8) return; jumpT = n; duckT = -9; }
-    function duck() { if (!running) return; const n = heard(); if (n - duckT < actLen() * 0.8) return; duckT = n; jumpT = -9; }
+    function jump() { if (!running) return; const n = heard(); if (n - jumpT < actLen() * 0.5) return; jumpT = n; duckT = -9; }
+    function duck() { if (!running) return; const n = heard(); if (n - duckT < actLen() * 0.5) return; duckT = n; jumpT = -9; }
     // a finger swipe on the screen: right, left, up (jump), down (duck). The move counts as soon as the finger has gone far enough
     let swp = null;
     cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); swp = { x: e.clientX, y: e.clientY, used: false }; });
