@@ -581,6 +581,12 @@
     const game = GAMES[u.gameType];
     if (game) cleanup = game($("#game", app), u, teacher) || null;
     bindPandeiro(app);
+    // number the activities on the page, in the order they appear
+    let n = 0;
+    $$("main section.panel", app).forEach((sec) => {
+      const h = sec.querySelector("h2"); if (!h) return;
+      n++; h.classList.add("step-h"); h.insertAdjacentHTML("afterbegin", `<span class="num">${n}</span>`);
+    });
   }
 
   /* =====================================================================
@@ -593,6 +599,15 @@
     Sound.preload(["perc:b5-motif1", "perc:b5-motif2", "perc:b5-motif1-long", "perc:mood-suspicion", "perc:mood-fight", "perc:mood-love", "perc:mood-laugh", "perc:b5-run", "perc:b5-count1", "perc:b5-count2", "perc:b5-count3", "perc:b5-count4", "perc:b5-count5", "perc:b5-count6", "perc:b5-count7", "perc:b5-count8", "perc:b5-count1b", "perc:b5-count3b"]);
     root.innerHTML = `
       <section class="panel">
+        <h2>אתגר ספירת המוטיב</h2>
+        <p class="lead">כל סיבוב משמיע קטע אחר מהיצירה, באורך אחר ומנקודת התחלה אחרת (תמיד מתחילת מוטיב). ספרו כמה פעמים המוטיב מופיע בשלמותו (שלושה צלילים קצרים ואחד ארוך), גם כשהוא עובר בין הכלים. אחר כך בחרו את המספר.</p>
+        <button class="btn" type="button" id="count-start">${ICON.play}<span>התחילו אתגר הקשבה</span></button>
+        <div class="guesses" id="guesses">
+          ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<button class="btn ghost" type="button" data-n="${n}" disabled aria-label="${n} פעמים">${n}</button>`).join("")}
+        </div>
+        <p class="status" id="count-msg">מוכנים? לחצו על "התחילו אתגר הקשבה".</p>
+      </section>
+      <section class="panel">
         <h2>שיחה ללא מילים</h2>
         <p class="lead">בחרו רגש ונהלו דו-שיח. אסור להגיד אף מילה! מותר להשתמש רק ב"טה טה טה טם".</p>
         <div class="choice-grid" id="moods">
@@ -601,22 +616,14 @@
           <button class="choice" type="button" data-mood="love"><b>התאהבות</b><span>רך, איטי ועדין</span></button>
           <button class="choice" type="button" data-mood="laugh"><b>צחוק</b><span>קופצני וגבוה</span></button>
         </div>
-        <div class="motif" id="motif" aria-hidden="true" style="margin:18px 0"><i></i><i></i><i></i><i></i></div>
-        <h3 style="margin-top:22px">"הריצה"</h3>
-        <p class="lead">המוטיב חוזר שוב ושוב, מהר יותר וחזק יותר, עד שכל התזמורת מתפרצת בפורטה.</p>
-        <button class="btn big" type="button" id="run">${ICON.play}<span>השמיעו את הריצה</span></button>
       </section>
       <section class="panel">
-        <h2>אתגר ספירת המוטיב</h2>
-        <p class="lead">כל סיבוב משמיע קטע אחר מהיצירה, באורך אחר ומנקודת התחלה אחרת (תמיד מתחילת מוטיב). ספרו כמה פעמים המוטיב מופיע בשלמותו (שלושה צלילים קצרים ואחד ארוך), גם כשהוא עובר בין הכלים. אחר כך בחרו את המספר.</p>
-        <button class="btn" type="button" id="count-start">${ICON.play}<span>התחילו אתגר הקשבה</span></button>
-        <div class="guesses" id="guesses">
-          ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<button class="btn ghost" type="button" data-n="${n}" disabled aria-label="${n} פעמים">${n}</button>`).join("")}
-        </div>
-        <p class="status" id="count-msg">מוכנים? לחצו על "התחילו אתגר הקשבה".</p>
+        <h2>הריצה</h2>
+        <p class="lead">המוטיב חוזר שוב ושוב, מהר יותר וחזק יותר, עד שכל התזמורת מתפרצת בפורטה.</p>
+        <button class="btn big" type="button" id="run">${ICON.play}<span>השמיעו את הריצה</span></button>
       </section>`;
 
-    const dots = $$("#motif i", root);
+    const dots = [];
     function light(t, idx) { atTime(t, () => { dots.forEach((d) => d.classList.remove("now")); if (idx >= 0) dots[idx].classList.add("now"); }); }
 
     // every sound here is cut from the orchestra recording (Barenboim), first minute of the first movement
@@ -854,6 +861,7 @@
     const playing = { running: false };
     root.innerHTML = `
       <section class="panel">
+        <h2>נצחו על הדבורה</h2>
         <p class="lead">אתם המנצחים: שלטו במהירות המעוף ובמרחק של הדבורה מהאוזן.</p>
         <canvas class="stage" id="bee" height="200" aria-label="הדבורה עפה"></canvas>
         <div class="grid2" style="margin:16px 0">
@@ -1020,20 +1028,20 @@
       <section class="panel">
         <h2>משקלים במילים</h2>
         <p class="lead">סופרים עד 5 עם מנגינה אמיתית. קודם סופרים יחד תיבה אחת, ואז המוזיקה נכנסת.</p>
-        <div class="step-label"><span class="num">1</span>בחרו מנגינה</div>
+        <div class="step-label"><span class="num">א</span>בחרו מנגינה</div>
         <div class="seg" id="modes" role="group" aria-label="בחירת מנגינה">
           <button class="on" type="button" data-m="takefive" aria-pressed="true"><b>Take Five</b><small>המנגינה המפורסמת</small></button>
           <button type="button" data-m="tension" aria-pressed="false"><b>משימה בלתי אפשרית</b><small>מנגינת מתח</small></button>
         </div>
-        <div class="step-label"><span class="num">2</span>בחרו מהירות</div>
+        <div class="step-label"><span class="num">ב</span>בחרו מהירות</div>
         <label class="slider sub"><span class="top">מהירות <span class="val" id="bpm-val"></span></span>
           <input type="range" id="bpm" min="70" max="200" value="150">
           <span class="ends"><span>איטי</span><span>מהיר</span></span></label>
-        <div class="step-label"><span class="num">3</span>הפעילו וספרו יחד<small>הפעימות המודגשות הן 1 ו-4</small></div>
+        <div class="step-label"><span class="num">ג</span>הפעילו וספרו יחד<small>הפעימות המודגשות הן 1 ו-4</small></div>
         <div class="countin" id="countin" aria-live="polite" hidden></div>
         <div class="beats" id="beats" style="margin-bottom:14px"></div>
         <button class="btn big" type="button" id="toggle">${ICON.play}<span>הפעילו</span></button>
-        <div class="step-label"><span class="num">4</span>מחאו כף על הדגשים<span class="badge" style="margin-inline-start:auto">ניקוד: <span id="score">0</span></span></div>
+        <div class="step-label"><span class="num">ד</span>מחאו כף על הדגשים<span class="badge" style="margin-inline-start:auto">ניקוד: <span id="score">0</span></span></div>
         <button class="btn big tap" type="button" id="tap">מחאו כאן על הדגש</button>
         <div class="step-label quiet">מילים לספירה<small>לבחירה, או לכתוב משלכם</small></div>
         <div class="chips" id="phr" style="margin-bottom:12px"></div>
@@ -1351,7 +1359,7 @@
     const NOTES = [{ n: "דו", m: 72 }, { n: "רה", m: 74 }, { n: "מי", m: 76 }, { n: "סול", m: 79 }, { n: "לה", m: 81 }];
     root.innerHTML = `
       <section class="panel">
-        <h2 class="step-h"><span class="num">1</span>נגנו חופשי</h2>
+        <h2>נגנו חופשי</h2>
         <p class="lead">לחצו על הקלידים של המטלופון: הנמוך משמאל, הגבוה מימין. יש רק חמישה צלילים, ולכן אי אפשר לטעות. כל צירוף נשמע טוב.</p>
         <div class="xylo" id="xylo">
           ${NOTES.map((x, i) => `<button type="button" data-i="${i}" style="aspect-ratio:10 / ${34 - i * 2.7}">${x.n}<small>צליל ${i + 1}</small></button>`).join("")}
@@ -1362,13 +1370,13 @@
       </section>
       <div class="grid2">
         <section class="panel">
-          <h2 class="step-h"><span class="num">2</span>שאלה ותשובה</h2>
+          <h2>שאלה ותשובה</h2>
           <p class="lead">לחצו "השמיעו שאלה" והקשיבו לשלושה צלילים. אחר כך נגנו אותם בחזרה על המטלופון, באותו סדר.</p>
           <div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" type="button" id="echo">השמיעו שאלה</button><span class="badge">ניקוד: <span id="e-score">0</span></span></div>
           <p class="status" id="e-msg">לחצו על "השמיעו שאלה".</p>
         </section>
         <section class="panel">
-          <h2 class="step-h"><span class="num">3</span>המציאו סיומת אחרת</h2>
+          <h2>המציאו סיומת אחרת</h2>
           <p class="lead">לחצו "התחילו". בתיבה הראשונה שומעים פתיחה. בתיבה השקטה שאחריה ("תורכם") נגנו על המטלופון סיומת משלכם. בכל פעם נסו סיומת חדשה.</p>
           <div class="beats bars2" id="e-beats" style="margin-bottom:12px">${[1, 2, 3, 4, 1, 2, 3, 4].map((n, k) => `<div class="beat ${k < 4 ? "acc" : ""}"><span class="n">${n}</span><span class="w">${k === 0 ? "פתיחה" : k === 4 ? "תורכם" : ""}</span></div>`).join("")}</div>
           <div class="row" style="margin-bottom:12px"><button class="btn" type="button" id="end">${ICON.play}<span>התחילו</span></button><button class="btn ghost" type="button" id="new">פתיחה אחרת</button></div>
