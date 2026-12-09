@@ -2,7 +2,7 @@
 # כל שמירה בפאנל = שינוי בגיטהאב = GitHub Pages מעדכן את האתר אוטומטית תוך דקה-שתיים (חינם)
 backend:
   name: github
-  repo: eldadlior-debug/Yom-Hakasha
+  repo: 60-minutes/60-minutes.github.io
   branch: main
 
 locale: he

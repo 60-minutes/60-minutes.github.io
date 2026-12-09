@@ -2,7 +2,7 @@
 
 ## מה זה הפרויקט
 אתר משחקים מוזיקליים לכיתות א'-ו' עם פאנל מורה. אתר סטטי בגיטהאב, מתארח בחינם ב-GitHub Pages:
-https://eldadlior-debug.github.io/Yom-Hakasha/
+https://60-minutes.github.io/
 התוכן נשמר ב-`content/data.json` ונערך בפאנל הניהול בכתובת `/admin` (Sveltia CMS, כניסה עם "Sign In with Token" של גיטהאב).
 
 ## מבנה

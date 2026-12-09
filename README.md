@@ -2,9 +2,9 @@
 
 משחקים מוזיקליים לתלמידים, ופאנל מורה עם מערכי שיעור ובינגו מסכם.
 
-- **האתר:** https://eldadlior-debug.github.io/Yom-Hakasha/
+- **האתר:** https://60-minutes.github.io/
 - **פאנל המורה:** בתחתית דף הבית, "כניסת מורים".
-- **עריכת תוכן:** https://eldadlior-debug.github.io/Yom-Hakasha/admin/
+- **עריכת תוכן:** https://60-minutes.github.io/admin/
 
 ## איך עורכים טקסטים, תמונות והקלטות
 1. נכנסים לכתובת העריכה למעלה ובוחרים **Sign In with Token**.
@@ -14,8 +14,8 @@
 
 ### יצירת טוקן (פעם אחת)
 1. נכנסים ל-https://github.com/settings/personal-access-tokens/new
-2. Token name: `Yom-Hakasha admin`. Expiration: שנה.
-3. Repository access: **Only select repositories** -> `Yom-Hakasha`.
+2. Token name: `60-minutes admin`. Resource owner: **60-minutes** (הארגון). Expiration: שנה.
+3. Repository access: **Only select repositories** -> `60-minutes.github.io`.
 4. Permissions -> Repository permissions -> **Contents: Read and write**.
 5. **Generate token**, מעתיקים ומדביקים בפאנל. לא שולחים את הטוקן לאף אחד.
 

@@ -839,7 +839,7 @@
     let user = null;
     try { user = JSON.parse(localStorage.getItem("sveltia-cms.user") || "null"); } catch (e) {}
     if (!user || !user.token) throw new Error("login");
-    const api = "https://api.github.com/repos/eldadlior-debug/Yom-Hakasha/contents/content/data.json";
+    const api = "https://api.github.com/repos/60-minutes/60-minutes.github.io/contents/content/data.json";
     const headers = { Authorization: "token " + user.token, Accept: "application/vnd.github+json" };
     const r = await fetch(api + "?ref=main&t=" + Date.now(), { headers, cache: "no-store" });
     if (r.status === 401) throw new Error("login");
