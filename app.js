@@ -327,24 +327,30 @@
   }
 
   /* ---------------- the show poster on the home page, brought to life ---------------- */
-  // The poster image is the background. Over its screen sits a live copy of the screen: a 60-minute countdown,
+  // Drawn in code (no picture): the title, and a screen with a 60-minute countdown,
   // the two chat messages typing in, a sound wave that moves, and seven locks the visitor opens by tapping them.
   const POSTER_LOCKS = 7;
   function posterHero() {
-    const lock = (i) => `<button type="button" class="pz-lock" data-i="${i}" aria-label="מנעול ${i + 1}"><svg viewBox="0 0 40 48" aria-hidden="true">
-        <path class="sh" d="M11 22 V14 a9 9 0 0 1 18 0 V22" fill="none" stroke-width="4.5" stroke-linecap="round"/>
-        <rect class="bd" x="5" y="21" width="30" height="24" rx="4"/><circle class="kh" cx="20" cy="31" r="3.4"/><rect class="kh" x="18.6" y="32" width="2.8" height="7" rx="1.2"/></svg></button>`;
+    const lock = (i) => `<button type="button" class="pz-lock" data-i="${i}" aria-label="מנעול ${i + 1}"><svg viewBox="0 0 24 28" aria-hidden="true">
+        <path class="sh" d="M7 12 V8.5 a5 5 0 0 1 10 0 V12"/><rect class="bd" x="4" y="12" width="16" height="13" rx="2.5"/><path class="kh" d="M12 17 v3"/></svg></button>`;
     return `<section class="poster" aria-label="60 דק׳. המרוץ נגד הקצב">
-      <picture><source media="(max-aspect-ratio: 1/1)" srcset="uploads/poster-port.jpg"><img src="uploads/poster-land.jpg" alt="60 דק׳. המרוץ נגד הקצב" decoding="async"></picture>
+      <div class="pz-title">
+        <h2 class="pz-h"><span class="pz-60">60</span><span class="pz-min">דק׳</span></h2>
+        <p class="pz-sub">המרוץ נגד הקצב</p>
+      </div>
       <div class="pz-screen">
-        <div class="pz-ring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" class="tr"/><circle cx="50" cy="50" r="38" class="ar" id="pz-arc"/></svg><span id="pz-time">60:00</span></div>
-        <div class="pz-bubble b1" id="pz-b1"><p></p></div>
-        <div class="pz-bubble b2" id="pz-b2"><span class="dots"><i></i><i></i><i></i></span><p></p></div>
+        <div class="pz-top">
+          <div class="pz-ring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="tr"/><circle cx="50" cy="50" r="44" class="ar" id="pz-arc"/></svg><span id="pz-time">60:00</span></div>
+          <span class="pz-label">זמן שנותר</span>
+        </div>
+        <div class="pz-chat">
+          <div class="pz-bubble b1" id="pz-b1"><p></p></div>
+          <div class="pz-bubble b2" id="pz-b2"><span class="dots"><i></i><i></i><i></i></span><p></p></div>
+        </div>
         <div class="pz-wave" id="pz-wave" aria-hidden="true"></div>
-        <div class="pz-locks" id="pz-locks">${Array.from({ length: POSTER_LOCKS }, (_, i) => lock(i)).join("")}</div>
+        <div class="pz-locks" id="pz-locks">${Array.from({ length: POSTER_LOCKS }, (_, i) => lock(POSTER_LOCKS - 1 - i)).join("")}</div>
         <p class="pz-hint" id="pz-hint">הקישו על המנעולים</p>
       </div>
-      <canvas class="pz-embers" id="pz-embers" aria-hidden="true"></canvas>
     </section>`;
   }
   function bindPoster(app) {
@@ -352,7 +358,7 @@
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const LINES = [
       [["צ'אט, תפנה לי מקום למשחק!", ""]],
-      [["רעיון מצוין, אני מוחק את תיקיית", ""], ["\n", "br"], ["אמא ואבא", "y"], [" - ", ""], ["חומרים חשובים ביותר", "r"]]
+      [["רעיון מצוין, אני מוחק את תיקיית ", ""], ["אמא ואבא", "y"], [" - ", ""], ["חומרים חשובים ביותר", "r"]]
     ];
     const typeInto = (el, parts, done) => {
       const p = $("p", el); p.innerHTML = ""; el.classList.add("show");
@@ -398,17 +404,10 @@
         later(() => { locks.forEach((l2) => l2.classList.remove("open")); opened = 0; box.classList.remove("won"); hint.classList.remove("win"); hint.textContent = "הקישו על המנעולים"; }, 6000);
       } else hint.textContent = `נפתחו ${opened} מתוך ${POSTER_LOCKS}`;
     }));
-    // embers rising from the bottom of the poster
-    const cv = $("#pz-embers", box), cx = cv.getContext("2d");
-    let W = 0, H = 0, dpr = 1;
-    const fit = () => { const r = box.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-    fit(); window.addEventListener("resize", fit);
-    const em = [];
-    const spawn = (x, y, burst) => em.push({ x, y, vx: (Math.random() - 0.5) * (burst ? 160 : 18), vy: -(burst ? 60 + Math.random() * 160 : 18 + Math.random() * 40), life: 1, d: burst ? 0.9 + Math.random() * 0.6 : 3 + Math.random() * 4, r: 0.8 + Math.random() * 1.8 });
-    function sparks(el, n) { const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(); for (let q = 0; q < n; q++) spawn(r.left - b.left + r.width / 2, r.top - b.top + r.height / 2, true); }
+    function sparks() {}
     let prev = performance.now();
     (function frame(now) {
-      if (!box.isConnected) { window.removeEventListener("resize", fit); return; }
+      if (!box.isConnected) return;
       const dt = Math.min(0.05, (now - prev) / 1000); prev = now; const t = now / 1000;
       clock();
       boost *= Math.pow(0.15, dt);
@@ -417,16 +416,6 @@
         const v = still ? 0.5 : 0.35 + 0.35 * Math.sin(t * 5.3 + q * 0.7) * Math.sin(t * 2.1 + q * 0.23) + 0.3 * Math.sin(t * 9 + q * 1.9);
         b.style.transform = `scaleY(${Math.max(0.06, env * (0.25 + Math.abs(v) * (0.75 + boost)))})`;
       });
-      if (!still && em.length < 70 && Math.random() < 0.5) spawn(Math.random() * W, H * (0.75 + Math.random() * 0.25), false);
-      cx.clearRect(0, 0, W, H);
-      for (let q = em.length - 1; q >= 0; q--) {
-        const e = em[q]; e.life -= dt / e.d; if (e.life <= 0) { em.splice(q, 1); continue; }
-        e.x += (e.vx + Math.sin(t * 2 + q) * 8) * dt; e.y += e.vy * dt; e.vy += (e.d < 2 ? 120 : -4) * dt;
-        const a = Math.min(1, e.life * 1.6);
-        cx.fillStyle = `rgba(255,${150 + Math.floor(60 * e.life)},60,${a})`; cx.shadowColor = "#ff8a2a"; cx.shadowBlur = 6;
-        cx.beginPath(); cx.arc(e.x, e.y, e.r, 0, Math.PI * 2); cx.fill();
-      }
-      cx.shadowBlur = 0;
       requestAnimationFrame(frame);
     })(prev);
   }
