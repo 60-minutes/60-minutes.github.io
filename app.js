@@ -347,6 +347,11 @@
           <div class="pz-bubble b1" id="pz-b1"><p></p></div>
           <div class="pz-bubble b2" id="pz-b2"><span class="dots"><i></i><i></i><i></i></span><p></p></div>
         </div>
+        <div class="pz-alert" id="pz-alert" role="status">
+          <div class="pz-al-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L22 20 H2 Z"/><path d="M12 9.5 v5 M12 17.2 v.1"/></svg><b id="pz-al-t">מוחק את התיקייה "אמא ואבא"...</b><span id="pz-al-p">0%</span></div>
+          <div class="pz-bar"><i id="pz-al-bar"></i></div>
+        </div>
+        <div class="pz-chat pz-chat2"><div class="pz-bubble b2" id="pz-b3"><span class="dots"><i></i><i></i><i></i></span><p></p></div></div>
         <div class="pz-wave" id="pz-wave" aria-hidden="true"></div>
         <div class="pz-locks" id="pz-locks">${Array.from({ length: POSTER_LOCKS }, (_, i) => lock(POSTER_LOCKS - 1 - i)).join("")}</div>
         <p class="pz-hint" id="pz-hint">הקישו על המנעולים</p>
@@ -374,12 +379,33 @@
       })();
     };
     const b1 = $("#pz-b1", box), b2 = $("#pz-b2", box);
-    later(() => typeInto(b1, LINES[0], () => { b2.classList.add("show", "typing"); later(() => { b2.classList.remove("typing"); typeInto(b2, LINES[1]); }, still ? 0 : 1300); }), still ? 0 : 700);
+    later(() => typeInto(b1, LINES[0], () => { b2.classList.add("show", "typing"); later(() => { b2.classList.remove("typing"); typeInto(b2, LINES[1], alarm); }, still ? 0 : 1300); }), still ? 0 : 700);
+    // the warning: right after the reply, the screen flashes red and shakes, a bar shows the folder being deleted,
+    // then "the folder was deleted" and the 60 minutes start running
+    const al = $("#pz-alert", box), alT = $("#pz-al-t", box), alP = $("#pz-al-p", box), alBar = $("#pz-al-bar", box), scr = $(".pz-screen", box);
+    function alarm() {
+      if (!box.isConnected) return;
+      scr.classList.add("alarm"); al.classList.add("show");
+      const dur = still ? 0 : 2400, s0 = performance.now();
+      (function fill() {
+        if (!box.isConnected) return;
+        const k = dur ? Math.min(1, (performance.now() - s0) / dur) : 1;
+        alBar.style.width = `${Math.round(k * 100)}%`; alP.textContent = `${Math.round(k * 100)}%`;
+        if (k < 1) { requestAnimationFrame(fill); return; }
+        alT.textContent = "התיקייה נמחקה!"; alP.textContent = ""; al.classList.add("done");
+        scr.classList.remove("alarm"); void scr.offsetWidth; scr.classList.add("alarm", "hit");
+        t0 = Date.now(); box.classList.add("running");
+        // and one more message from the chat
+        const b3 = $("#pz-b3", box);
+        later(() => { b3.classList.add("show", "typing"); later(() => { b3.classList.remove("typing"); typeInto(b3, [["כדי לשחזר את הקבצים יש לך 60 דק׳ לפענח את כל המנעולים של המשפחה.", ""]]); }, still ? 0 : 1200); }, still ? 0 : 700);
+      })();
+    }
     // the countdown: 60 minutes, in real time, the red ring empties as time runs out
-    const arc = $("#pz-arc", box), tm = $("#pz-time", box), C = 2 * Math.PI * 38, t0 = Date.now();
+    const arc = $("#pz-arc", box), tm = $("#pz-time", box), C = 2 * Math.PI * 44;
+    let t0 = 0; // the countdown starts only after the folder is deleted
     arc.style.strokeDasharray = C;
     const clock = () => {
-      const left = Math.max(0, 3600 - (Date.now() - t0) / 1000);
+      const left = t0 ? Math.max(0, 3600 - (Date.now() - t0) / 1000) : 3600;
       tm.textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
       arc.style.strokeDashoffset = C * (1 - left / 3600);
     };
