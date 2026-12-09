@@ -335,9 +335,11 @@
         <path class="sh" d="M7 12 V8.5 a5 5 0 0 1 10 0 V12"/><rect class="bd" x="4" y="12" width="16" height="13" rx="2.5"/><path class="kh" d="M12 17 v3"/></svg></button>`;
     return `<section class="poster" aria-label="60 דק׳. המרוץ נגד הקצב">
       <div class="pz-title">
+        <p class="pz-eyebrow">מופע כלי הקשה מוזיקלי לכיתות א'-ו'</p>
         <h2 class="pz-h"><span class="pz-60">60</span><span class="pz-min">דק׳</span></h2>
         <p class="pz-sub">המרוץ נגד הקצב</p>
         <p class="pz-credit">יוצרת האתר והמופע: ליאור טל</p>
+        <p class="pz-contact"><a href="tel:+972526994462" dir="ltr">052-6994462</a><span aria-hidden="true">·</span><a href="mailto:eldad.lior@gmail.com" dir="ltr">eldad.lior@gmail.com</a></p>
       </div>
       <div class="pz-screen">
         <div class="pz-top">
