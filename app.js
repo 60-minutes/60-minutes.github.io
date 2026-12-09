@@ -1432,6 +1432,35 @@
       cx.moveTo(0, -size * 0.5); cx.lineTo(size * 0.4, -size * 0.04); cx.lineTo(size * 0.15, -size * 0.04); cx.lineTo(size * 0.15, size * 0.46); cx.lineTo(-size * 0.15, size * 0.46); cx.lineTo(-size * 0.15, -size * 0.04); cx.lineTo(-size * 0.4, -size * 0.04); cx.closePath(); cx.fill(); cx.restore();
     }
     const DIRS = [["up", 0, 0, -1], ["right", Math.PI / 2, 1, 0], ["down", Math.PI, 0, 1], ["left", -Math.PI / 2, -1, 0]];
+    // the swipe hand is drawn once onto its own small canvas, so it can fade out in one piece
+    let handImg = null;
+    function handSprite() {
+      if (handImg) return handImg;
+      const S = 3, oc = document.createElement("canvas"); oc.width = 100 * S; oc.height = 160 * S;
+      const hx = oc.getContext("2d"); hx.scale(S, S); hx.translate(32, 18);
+      // the hand: index finger up, the other fingers curled into the palm, thumb tucked at the side
+      const rr = (x, y, ww, hh, r) => { hx.moveTo(x + r, y); hx.arcTo(x + ww, y, x + ww, y + hh, r); hx.arcTo(x + ww, y + hh, x, y + hh, r); hx.arcTo(x, y + hh, x, y, r); hx.arcTo(x, y, x + ww, y, r); hx.closePath(); };
+      const hand = () => {
+        hx.beginPath();
+        rr(-10, -4, 20, 66, 10);          // index finger
+        rr(7, 40, 18, 30, 9);             // middle, curled
+        rr(22, 44, 17, 28, 8.5);          // ring, curled
+        rr(36, 50, 15, 24, 7.5);          // little finger, curled
+        rr(-11, 56, 62, 52, 18);          // palm
+        rr(-1, 96, 46, 26, 6);            // wrist
+        hx.ellipse(-12, 74, 9, 21, -0.45, 0, Math.PI * 2); // thumb
+      };
+      hx.shadowColor = "rgba(0,0,0,.55)"; hx.shadowBlur = 14 * S; hx.shadowOffsetY = 4 * S;
+      hand(); hx.strokeStyle = "#E5A93C"; hx.lineWidth = 5; hx.lineJoin = "round"; hx.stroke();
+      hx.shadowBlur = 0; hx.shadowOffsetY = 0;
+      const g = hx.createLinearGradient(0, -4, 0, 122); g.addColorStop(0, "#fff6df"); g.addColorStop(1, "#f0d7a6");
+      hand(); hx.fillStyle = g; hx.fill();
+      // creases between the curled fingers and the nail on the index finger
+      hx.strokeStyle = "rgba(160,110,40,.55)"; hx.lineWidth = 1.6;
+      hx.beginPath(); hx.moveTo(23.5, 50); hx.lineTo(23.5, 66); hx.moveTo(37.5, 56); hx.lineTo(37.5, 68); hx.moveTo(9, 60); hx.lineTo(9, 70); hx.stroke();
+      hx.fillStyle = "rgba(229,169,60,.28)"; hx.beginPath(); rr(-5.5, 0, 11, 14, 5.5); hx.fill();
+      handImg = oc; return oc;
+    }
     function controlsHelp(w) {
       cx.fillStyle = "rgba(8,8,10,.8)"; cx.fillRect(0, 0, w, H);
       cx.textAlign = "center"; cx.fillStyle = "#f3c977"; cx.font = "900 26px Heebo, sans-serif";
@@ -1448,22 +1477,24 @@
         key(cxm, top, DIRS[0]);
         key(cxm - k - gap, top + k + gap, DIRS[3]); key(cxm, top + k + gap, DIRS[2]); key(cxm + k + gap, top + k + gap, DIRS[1]);
       } else {
-        // four arrows around a finger that slides toward each of them in turn
-        const c0 = w / 2, c1 = H / 2 + 20, R = 92;
-        DIRS.forEach((d, q) => arrow(c0 + d[2] * R, c1 + d[3] * R, d[1], 42, q === active ? "#f3c977" : "rgba(229,169,60,.4)"));
-        const e = Math.sin(Math.PI * Math.min(1, ph * 1.4)) * 38, fx = c0 + DIRS[active][2] * e, fy = c1 + DIRS[active][3] * e;
-        // trail
-        cx.strokeStyle = "rgba(243,201,119,.35)"; cx.lineWidth = 10; cx.lineCap = "round";
+        // four semi-transparent tracks from the middle, and a hand whose index finger slides along each of them in turn
+        const c0 = w / 2, c1 = H / 2 + 22, R = 84;
+        const e = R * (1 - Math.pow(1 - Math.min(1, ph * 1.5), 3)), fade = ph > 0.82 ? (1 - ph) / 0.18 : 1;
+        cx.lineCap = "round";
+        DIRS.forEach((d, q) => {
+          cx.strokeStyle = q === active ? "rgba(229,169,60,.22)" : "rgba(229,169,60,.1)"; cx.lineWidth = 30;
+          cx.beginPath(); cx.moveTo(c0, c1); cx.lineTo(c0 + d[2] * R, c1 + d[3] * R); cx.stroke();
+          arrow(c0 + d[2] * (R + 34), c1 + d[3] * (R + 34), d[1], 34, q === active ? "#f3c977" : "rgba(229,169,60,.35)");
+        });
+        const fx = c0 + DIRS[active][2] * e, fy = c1 + DIRS[active][3] * e;
+        // the part of the track the finger has already passed lights up
+        cx.strokeStyle = `rgba(243,201,119,${0.45 * fade})`; cx.lineWidth = 14;
         cx.beginPath(); cx.moveTo(c0, c1); cx.lineTo(fx, fy); cx.stroke(); cx.lineCap = "butt";
-        // the fingertip touching the screen: a glowing touch ring and a fingerprint
-        cx.save(); cx.translate(fx, fy);
+        cx.save(); cx.globalAlpha = fade; cx.translate(fx, fy);
+        // touch ripple under the fingertip
         const rip = (t * 1.6) % 1;
-        cx.strokeStyle = `rgba(243,201,119,${0.6 * (1 - rip)})`; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, 0, 24 + rip * 22, 0, Math.PI * 2); cx.stroke();
-        const skin = cx.createRadialGradient(-5, -8, 2, 0, 0, 26); skin.addColorStop(0, "#fbe0c4"); skin.addColorStop(0.7, "#e9b48a"); skin.addColorStop(1, "#c98f63");
-        cx.shadowColor = "rgba(243,201,119,.8)"; cx.shadowBlur = 18;
-        cx.fillStyle = skin; cx.beginPath(); cx.ellipse(0, 0, 21, 26, 0, 0, Math.PI * 2); cx.fill(); cx.shadowBlur = 0;
-        cx.strokeStyle = "rgba(140,85,50,.45)"; cx.lineWidth = 1.4;
-        for (let q = 1; q <= 5; q++) { cx.beginPath(); cx.ellipse(0, 3, q * 3.4, q * 4.2, 0, Math.PI * 1.08, Math.PI * 1.92 + 0.6); cx.stroke(); }
+        cx.strokeStyle = `rgba(243,201,119,${0.7 * (1 - rip)})`; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, 0, 10 + rip * 20, 0, Math.PI * 2); cx.stroke();
+        cx.drawImage(handSprite(), -32 * 0.86, -18 * 0.86, 100 * 0.86, 160 * 0.86);
         cx.restore();
       }
     }
