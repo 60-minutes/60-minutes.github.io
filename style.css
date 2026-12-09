@@ -202,6 +202,26 @@ img { max-width: 100%; display: block; }
 .unit-head .who { color: var(--text-dim); margin: 0; font-weight: 300; }
 .unit-head .who bdi { white-space: nowrap; }
 
+/* the station lock above the title: closed until the page's tasks are done, then it opens */
+.u-lock { display: inline-flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 8px 16px 8px 12px; border-radius: 999px; border: 1px solid rgba(229, 169, 60, .35); background: rgba(229, 169, 60, .06); }
+.u-lock-ic { width: 40px; height: 46px; display: grid; place-items: center; flex: none; }
+.u-lock-ic svg { width: 30px; height: 35px; overflow: visible; }
+.u-lock .sh, .u-lock .bd, .u-lock .kh { fill: none; stroke: #E5A93C; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+.u-lock .sh { transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), stroke .3s; transform-origin: 17px 12px; }
+.u-lock-txt { display: flex; flex-direction: column; gap: 6px; }
+.u-lock-txt b { font: 700 15px/1.2 Heebo, sans-serif; color: #f2eee6; }
+.u-lock-dots { display: flex; gap: 6px; }
+.u-lock-dots i { width: 22px; height: 6px; border-radius: 3px; background: rgba(242, 238, 230, .14); transition: background .3s; }
+.u-lock-dots i.on { background: #E5A93C; }
+.u-lock.open { border-color: rgba(143, 209, 139, .5); background: rgba(143, 209, 139, .08); }
+.u-lock.open .sh, .u-lock.open .bd, .u-lock.open .kh { stroke: #8fd18b; }
+.u-lock.open .sh { transform: translateY(-4px) rotate(28deg); }
+.u-lock.open .u-lock-dots i { background: #8fd18b; }
+.u-lock.open b { color: #8fd18b; }
+.u-lock.pop { animation: u-lock-pop .7s ease-out; }
+@keyframes u-lock-pop { 0% { box-shadow: 0 0 0 0 rgba(143, 209, 139, .6); transform: scale(1); } 30% { transform: scale(1.06); } 100% { box-shadow: 0 0 0 18px rgba(143, 209, 139, 0); transform: none; } }
+@media (prefers-reduced-motion: reduce) { .u-lock.pop { animation: none; } .u-lock .sh { transition: none; } }
+
 .panel {
   border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 20px; margin-bottom: 18px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));

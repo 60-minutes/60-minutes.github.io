@@ -709,7 +709,7 @@
       v.pause(); v.hidden = true; rv.hidden = false;
       racing = true; stage = 0;
       try { rv.currentTime = 0; } catch (e) {}
-      rv.play().catch(() => {});
+      rv.play().catch(() => {}); taskDone("race");
       tick();
       raceBtn.innerHTML = `${ICON.stop}<span>עצירת התחרות</span>`;
     });
@@ -729,6 +729,50 @@
       ${u.videoCredit ? `<p class="credit-line">${bidi(u.videoCredit)}</p>` : ""}</section>`;
   }
 
+  /* ---------------- the station lock: closed until the page's exercises are done ---------------- */
+  // Each station has a few tasks. A game calls taskDone("key") when the child completes one.
+  // When all are done the lock opens. Progress is kept until the browser is closed (sessionStorage),
+  // so the next class on the same computer starts with closed locks.
+  const UNIT_TASKS = {
+    beethoven: [["count", "ניחשתם נכון כמה מוטיבים"], ["mood", "ניהלתם שיחה ללא מילים"], ["run", "השמעתם את הריצה"]],
+    samba: [["groove", "הפעלתם את הַבָּטֶרִיָּה"], ["swing", "הפכתם רובוט לסמבה"], ["race", "התחלתם את תחרות הפנדרו"]],
+    bumblebee: [["fly", "שחררתם את הדבורה"], ["tempo", "שיניתם את המהירות"], ["dist", "קירבתם או הרחקתם את הדבורה"]],
+    takefive: [["tap", "מחאתם כף על הדגש"], ["drive", "סיימתם נסיעה בקצב 3+2"]],
+    pentatonic: [["free", "ניגנתם חופשי"], ["echo", "עניתם נכון על שאלה"], ["ending", "המצאתם סיומת"]]
+  };
+  let taskDone = () => {};
+  const LOCK_SVG = `<svg viewBox="0 0 24 28" aria-hidden="true"><path class="sh" d="M7 12 V8.5 a5 5 0 0 1 10 0 V12"/><rect class="bd" x="4" y="12" width="16" height="13" rx="2.5"/><path class="kh" d="M12 17 v3"/></svg>`;
+  function unitLockHtml(u) {
+    const tasks = UNIT_TASKS[u.gameType];
+    if (!tasks) return "";
+    return `<div class="u-lock" id="u-lock" role="status" aria-live="polite">
+      <div class="u-lock-ic">${LOCK_SVG}</div>
+      <div class="u-lock-txt"><b id="u-lock-title"></b><span class="u-lock-dots">${tasks.map(() => "<i></i>").join("")}</span></div>
+    </div>`;
+  }
+  function bindUnitLock(app, u) {
+    taskDone = () => {};
+    const box = $("#u-lock", app), tasks = UNIT_TASKS[u.gameType];
+    if (!box || !tasks) return;
+    const KEY = "unit_lock_" + u.gameType;
+    let done = [];
+    try { done = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch (e) {}
+    function show(justOpened) {
+      const n = tasks.filter(([k]) => done.includes(k)).length, open = n === tasks.length;
+      $$(".u-lock-dots i", box).forEach((d, i) => d.classList.toggle("on", i < n)); // fills up in order, like a progress bar
+      box.classList.toggle("open", open);
+      $("#u-lock-title", box).textContent = open ? "המנעול נפתח!" : `המנעול נעול - ${n} מתוך ${tasks.length} משימות`;
+      if (justOpened) { box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop"); }
+    }
+    show(false);
+    taskDone = (k) => {
+      if (done.includes(k) || !tasks.some(([t]) => t === k)) return;
+      done.push(k);
+      try { sessionStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+      show(done.length === tasks.length);
+    };
+  }
+
   function renderUnit(app, u, teacher) {
     const back = teacher ? "#/t" : "#/";
     const info = teacher ? `
@@ -743,6 +787,7 @@
     app.innerHTML = `${topbar(teacher)}
       <main class="wrap" data-unit="${esc(u.gameType)}">
         <header class="unit-head">
+          ${unitLockHtml(u)}
           <h1>${esc(teacher ? u.title : u.studentTitle || u.title)}</h1>
           <p class="who">${teacher ? "" : esc(u.title) + " - "}<bdi>${esc(u.composer)}</bdi>${/\d/.test(u.years || "") ? ` (<bdi>${esc(u.years)}</bdi>)` : ""}</p>
         </header>
@@ -753,6 +798,7 @@
         <footer class="foot"><span class="credit">${mixed(DATA.site.credit)}</span><span class="foot-links"><a href="#/access">${esc(DATA.site.a11yLink || "הצהרת נגישות")}</a>${teacher ? "" : `<a href="#/">כל התחנות</a>`}</span></footer>
       </main>`;
     bindLogout(app);
+    bindUnitLock(app, u);
     const game = GAMES[u.gameType];
     if (game) cleanup = game($("#game", app), u, teacher) || null;
     bindPandeiro(app);
@@ -819,7 +865,7 @@
       $$("#moods .choice", root).forEach((x) => x.classList.toggle("on", x === b));
       Sound.stopAll();
       runIdle();
-      MOODS[b.dataset.mood](Sound.now() + 0.05);
+      MOODS[b.dataset.mood](Sound.now() + 0.05); taskDone("mood");
     }));
 
     // the same button plays and stops "the run"
@@ -830,7 +876,7 @@
       $$("#moods .choice", root).forEach((x) => x.classList.remove("on"));
       Sound.stopAll();
       if (runBtn.dataset.on) { runIdle(); return; }
-      clip("b5-run", Sound.now() + 0.05, { gain: 1 });
+      clip("b5-run", Sound.now() + 0.05, { gain: 1 }); taskDone("run");
       runBtn.dataset.on = "1"; runBtn.innerHTML = `${ICON.stop}<span>עצרו את הריצה</span>`;
       clearTimeout(runTimer); runTimer = setTimeout(runIdle, 13731);
     });
@@ -861,7 +907,7 @@
     guessBtns.forEach((b) => b.addEventListener("click", () => {
       const n = Number(b.dataset.n);
       guessBtns.forEach((x) => x.classList.toggle("on", x === b));
-      if (n === target) { msg.className = "status good"; msg.textContent = `נכון! המוטיב הופיע ${target} פעמים.`; }
+      if (n === target) { taskDone("count"); msg.className = "status good"; msg.textContent = `נכון! המוטיב הופיע ${target} פעמים.`; }
       else { msg.className = "status bad"; msg.textContent = `כמעט. הפעם המוטיב הופיע ${target} פעמים. נסו עוד סיבוב.`; }
       guessBtns.forEach((x) => (x.disabled = true));
     }));
@@ -966,8 +1012,10 @@
     const sw = $("#sw", root), bpm = $("#bpm", root);
     const swVal = $("#sw-val", root), bpmVal = $("#bpm-val", root);
     const beats = $$(".beat", root);
+    let wasRobot = false; // "robot to samba" counts once the swing went down to robot and back up to samba
     function labels() {
       const v = Number(sw.value);
+      if (v < 20) wasRobot = true; else if (wasRobot && v >= 80) taskDone("swing");
       swVal.textContent = `${v}% ${v < 20 ? "- רובוט ישר" : v < 60 ? "- מתחיל לזוז" : "- סמבה חיה"}`;
       bpmVal.innerHTML = `<bdi>${bpm.value} BPM</bdi>`;
     }
@@ -1021,7 +1069,7 @@
     const btn = $("#toggle", root);
     btn.addEventListener("click", () => {
       if (loop.running) { loop.stop(); beats.forEach((b) => b.classList.remove("now")); btn.innerHTML = `${ICON.play}<span>הפעילו את הַבָּטֶרִיָּה</span>`; }
-      else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הַבָּטֶרִיָּה</span>`; }
+      else { loop.start(); taskDone("groove"); btn.innerHTML = `${ICON.stop}<span>עצרו את הַבָּטֶרִיָּה</span>`; }
     });
   };
 
@@ -1076,8 +1124,9 @@
         tempo.value = v + Math.sign(target - v) * 2; labels();
       }, 60);
     }
-    $("#accel", root).addEventListener("click", () => rampTo(50));
-    $("#rit", root).addEventListener("click", () => rampTo(-50));
+    $("#accel", root).addEventListener("click", () => { rampTo(50); taskDone("tempo"); });
+    $("#rit", root).addEventListener("click", () => { rampTo(-50); taskDone("tempo"); });
+    tempo.addEventListener("change", () => taskDone("tempo")); dist.addEventListener("change", () => taskDone("dist"));
 
     // 150 on the slider = the recording's own speed; Largo is half speed, the top is one and a half
     const rate = () => { const v = Number(tempo.value); return v <= 150 ? 0.5 + (v - 60) / 90 * 0.5 : 1 + (v - 150) / 70 * 0.5; };
@@ -1178,7 +1227,7 @@
     const btn = $("#fly", root);
     btn.addEventListener("click", () => {
       if (loop.running) { loop.stop(); btn.innerHTML = `${ICON.play}<span>שחררו את הדבורה</span>`; }
-      else { loop.start(); btn.innerHTML = `${ICON.stop}<span>עצרו את הדבורה</span>`; }
+      else { loop.start(); taskDone("fly"); btn.innerHTML = `${ICON.stop}<span>עצרו את הדבורה</span>`; }
     });
     return () => { cancelAnimationFrame(raf); clearInterval(ramp); loop.stop(); window.removeEventListener("resize", size); };
   };
@@ -1461,7 +1510,7 @@
       const t = Sound.now();
       let best = null;
       beatsLog.forEach((b) => { if (!best || Math.abs(b.t - t) < Math.abs(best.t - t)) best = b; });
-      if (best && best.acc && Math.abs(best.t - t) < 0.17) { score += 10; $("#score", root).textContent = score; }
+      if (best && best.acc && Math.abs(best.t - t) < 0.17) { score += 10; $("#score", root).textContent = score; taskDone("tap"); }
     });
 
     /* --- road game: the Take Five melody plays, the car drives up the road,
@@ -2067,7 +2116,7 @@
     });
     $("#lb-skip", root).addEventListener("click", () => { result = null; $("#lb-form", root).hidden = true; });
     function endGame() {
-      running = false; cv.style.touchAction = ""; over = true; dloop.stop(); dbtn.innerHTML = `${ICON.play}<span>שוב</span>`;
+      running = false; cv.style.touchAction = ""; over = true; dloop.stop(); taskDone("drive"); dbtn.innerHTML = `${ICON.play}<span>שוב</span>`;
       result = { stage: shownStage, score: dscore, coins, lvl: diff };
       $("#lb-stage", root).textContent = shownStage; $("#lb-form", root).hidden = false;
       $("#lb-name", root).value = ""; $("#lb-class", root).value = "";
@@ -2162,17 +2211,18 @@
       if (onDone) atTime(t0 + seq.length * 0.42, onDone);
     }
 
-    let echo = [], user = [], eScore = 0, opening = [], mine = [], used = new Set(), count = 0, inTurn = false;
+    let freeN = 0, echo = [], user = [], eScore = 0, opening = [], mine = [], used = new Set(), count = 0, inTurn = false;
     const eMsg = $("#e-msg", root), nMsg = $("#n-msg", root);
     bars.forEach((b) => b.addEventListener("pointerdown", () => {
       const i = Number(b.dataset.i);
       sound(i, Sound.now());
+      if (!inTurn && !echo.length && ++freeN >= 5) taskDone("free");
       if (inTurn) { mine.push(i); nMsg.className = "status"; nMsg.textContent = mine.map((x) => NOTES[x].n).join(" - "); return; }
       if (echo.length) {
         user.push(i);
         const k = user.length - 1;
         if (user[k] !== echo[k]) { eMsg.className = "status bad"; eMsg.textContent = "כמעט. נסו שוב מההתחלה, או השמיעו שאלה חדשה."; user = []; }
-        else if (user.length === echo.length) { eScore++; $("#e-score", root).textContent = eScore; eMsg.className = "status good"; eMsg.textContent = "מדויק! נקודה אחת."; echo = []; user = []; }
+        else if (user.length === echo.length) { taskDone("echo"); eScore++; $("#e-score", root).textContent = eScore; eMsg.className = "status good"; eMsg.textContent = "מדויק! נקודה אחת."; echo = []; user = []; }
       }
     }));
     $("#echo", root).addEventListener("click", () => {
@@ -2193,7 +2243,7 @@
       const key = mine.join("-"), names = mine.map((x) => NOTES[x].n).join(" - ");
       mine = [];
       if (used.has(key)) { nMsg.className = "status bad"; nMsg.textContent = `את "${names}" כבר המצאתם. נסו סיומת אחרת.`; return; }
-      used.add(key); count++;
+      used.add(key); count++; taskDone("ending");
       nMsg.className = "status good"; nMsg.textContent = `סיומת חדשה: ${names}. סיומות מקוריות: ${count}`;
       const chip = document.createElement("span"); chip.className = "chip"; chip.style.display = "inline-flex"; chip.style.alignItems = "center"; chip.textContent = names;
       $("#hist", root).appendChild(chip);
