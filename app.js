@@ -1935,8 +1935,10 @@
     cv.addEventListener("pointermove", (e) => {
       if (!swp) return;
       const dx = e.clientX - swp.x, dy = e.clientY - swp.y;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < (swp.used ? 30 : 24)) return;
-      swp.used = true; swp.x = e.clientX; swp.y = e.clientY;
+      // the first move needs a short slide; each further move without lifting needs a long slide and a short pause, so the car changes one lane at a time
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < (swp.used ? 75 : 24)) return;
+      if (swp.used && performance.now() - swp.t < 220) return;
+      swp.used = true; swp.x = e.clientX; swp.y = e.clientY; swp.t = performance.now();
       if (Math.abs(dy) > Math.abs(dx)) { if (dy < 0) jump(); else duck(); } else steer(dx > 0 ? -1 : 1);
     });
     cv.addEventListener("pointerup", (e) => {
