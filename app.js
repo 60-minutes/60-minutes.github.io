@@ -452,13 +452,7 @@
     app.innerHTML = `${topbar(false)}
       <main class="wrap">
         ${posterHero()}
-        <section class="hero hero-under-poster">
-          <h1 class="sr-only">${esc(words[0])}</h1>
-          <div class="strip" role="group" aria-label="השמעת צליל מכל תחנה">
-            ${DATA.units.map((u, i) => `<button type="button" data-unit="${esc(u.gameType)}" data-g="${esc(u.gameType)}" aria-label="${esc(u.studentTitle || u.title)}: השמעת צליל">${i + 1}</button>`).join("")}
-          </div>
-          <p class="strip-hint">${esc(s.stripHint)}</p>
-        </section>
+        <h1 class="sr-only">${esc(words[0])}</h1>
         <h2 class="section-title">${esc(s.studentsHeading)}</h2>
         ${stationList(false)}
         <footer class="foot"><span>${esc(s.credit)}</span><a href="#/t">${esc(s.teacherLink)}</a></footer>
