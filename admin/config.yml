@@ -87,6 +87,7 @@ collections:
               - { name: "id", label: "מזהה קצר (למשל b21)", widget: "string" }
               - { name: "question", label: "שאלה", widget: "text" }
               - { name: "answer", label: "תשובה קצרה (מופיעה בלוח)", widget: "string" }
+              - { name: "info", label: "מידע נוסף (מופיע כשהופכים משבצת: \"קראו עוד\")", widget: "text", required: false }
 
           - name: "takeFivePhrases"
             label: "Take Five: משפטים למשקלים (הברות מופרדות בקו |)"

@@ -477,3 +477,43 @@ details summary { color: var(--gold-soft); }
 .btn.tap:hover { background: var(--gold-dim); box-shadow: none; }
 .btn.tap:active { background: var(--gold-dim); border-style: solid; }
 .beat-spacer { flex: 1 1 0; max-width: 96px; } /* 3 + 2: an empty box-wide space between beat 3 and beat 4 */
+
+/* bingo: the question and the whole board fit on one screen, no scrolling */
+.bingo-page .unit-head { padding: 10px 0 10px; margin-bottom: 12px; }
+.bingo-page .unit-head h1 { font-size: clamp(26px, 5vw, 38px); margin-bottom: 4px; }
+.bingo-page .unit-head .who { font-size: 14px; }
+.bingo-page .panel { padding: 16px; margin-bottom: 12px; }
+.bingo-page #caller .sub { min-height: 0 !important; }
+.board-panel .bingo { width: min(100%, calc((100svh - 560px) / .78)); min-width: 260px; margin-inline: auto; }
+.board-foot { justify-content: space-between; margin-top: 10px; gap: 8px; }
+.board-foot .status { margin: 0; }
+@media (min-width: 880px) {
+  .bingo-layout { display: grid; grid-template-columns: 1fr 1.1fr; gap: 16px; align-items: start; }
+  .bingo-layout .panel { margin-bottom: 0; }
+  .board-panel .bingo { width: min(100%, calc((100svh - 330px) / .78)); }
+}
+
+/* bingo: a wrong square flashes red; a right square has a folded corner ("קראו עוד") that turns it over */
+.bingo button { position: relative; overflow: hidden; }
+.bingo button.wrong { background: var(--crimson); color: #fff; border-color: transparent; animation: bingo-shake .45s; }
+@keyframes bingo-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+.bingo .fold { position: absolute; bottom: 0; inset-inline-end: 0; display: flex; align-items: flex-end; gap: 4px; cursor: pointer; }
+.bingo .fold-txt { font-size: 11px; font-weight: 800; color: #3a2606; padding-bottom: 5px; white-space: nowrap; }
+.bingo .fold-tri { width: 30px; height: 30px; display: block; border-start-start-radius: 6px;
+  background: #fff1c9;
+  box-shadow: 2px -2px 6px rgba(0, 0, 0, .22); }
+[dir="ltr"] .bingo .fold-tri { box-shadow: -2px -2px 6px rgba(0, 0, 0, .22); }
+.board-panel { position: relative; }
+.card-back { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 10px; perspective: 900px;
+  background: rgba(10, 10, 12, .55); border-radius: var(--radius); }
+.card-back .card-inner { width: 100%; max-height: 100%; overflow: auto; padding: 22px 20px; border-radius: 16px;
+  background: linear-gradient(160deg, #fff6e2, #f1dfb8); color: #2a1c06; box-shadow: 0 20px 50px -10px rgba(0, 0, 0, .7);
+  animation: card-flip .45s var(--ease) both; }
+.card-back.out .card-inner { animation: card-flip-out .3s ease-in both; }
+@keyframes card-flip { from { transform: rotateY(90deg) scale(.4); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes card-flip-out { to { transform: rotateY(-90deg) scale(.5); opacity: 0; } }
+.card-back .card-q { margin: 0 0 6px; font-size: 14px; color: #6b5328; }
+.card-back h3 { color: #2a1c06; -webkit-text-fill-color: #2a1c06; background: none; margin: 0 0 10px; font-size: clamp(22px, 4vw, 30px); font-weight: 900; }
+.card-back .card-info { margin: 0 0 16px; font-size: clamp(16px, 2.4vw, 19px); line-height: 1.6; }
+.card-back .btn.ghost { color: #2a1c06; border-color: rgba(42, 28, 6, .35); background: rgba(255, 255, 255, .4); }
+@media (prefers-reduced-motion: reduce) { .card-back .card-inner, .card-back.out .card-inner, .bingo button.wrong { animation: none; } }
