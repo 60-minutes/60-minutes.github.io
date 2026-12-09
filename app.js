@@ -326,15 +326,118 @@
     </ul>`;
   }
 
+  /* ---------------- the show poster on the home page, brought to life ---------------- */
+  // The poster image is the background. Over its screen sits a live copy of the screen: a 60-minute countdown,
+  // the two chat messages typing in, a sound wave that moves, and seven locks the visitor opens by tapping them.
+  const POSTER_LOCKS = 7;
+  function posterHero() {
+    const lock = (i) => `<button type="button" class="pz-lock" data-i="${i}" aria-label="מנעול ${i + 1}"><svg viewBox="0 0 40 48" aria-hidden="true">
+        <path class="sh" d="M11 22 V14 a9 9 0 0 1 18 0 V22" fill="none" stroke-width="4.5" stroke-linecap="round"/>
+        <rect class="bd" x="5" y="21" width="30" height="24" rx="4"/><circle class="kh" cx="20" cy="31" r="3.4"/><rect class="kh" x="18.6" y="32" width="2.8" height="7" rx="1.2"/></svg></button>`;
+    return `<section class="poster" aria-label="60 דק׳. המרוץ נגד הקצב">
+      <picture><source media="(max-aspect-ratio: 1/1)" srcset="uploads/poster-port.jpg"><img src="uploads/poster-land.jpg" alt="60 דק׳. המרוץ נגד הקצב" decoding="async"></picture>
+      <div class="pz-screen">
+        <div class="pz-ring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" class="tr"/><circle cx="50" cy="50" r="38" class="ar" id="pz-arc"/></svg><span id="pz-time">60:00</span></div>
+        <div class="pz-bubble b1" id="pz-b1"><p></p></div>
+        <div class="pz-bubble b2" id="pz-b2"><span class="dots"><i></i><i></i><i></i></span><p></p></div>
+        <div class="pz-wave" id="pz-wave" aria-hidden="true"></div>
+        <div class="pz-locks" id="pz-locks">${Array.from({ length: POSTER_LOCKS }, (_, i) => lock(i)).join("")}</div>
+        <p class="pz-hint" id="pz-hint">הקישו על המנעולים</p>
+      </div>
+      <canvas class="pz-embers" id="pz-embers" aria-hidden="true"></canvas>
+    </section>`;
+  }
+  function bindPoster(app) {
+    const box = $(".poster", app); if (!box) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const LINES = [
+      [["צ'אט, תפנה לי מקום למשחק!", ""]],
+      [["רעיון מצוין, אני מוחק את תיקיית", ""], ["\n", "br"], ["אמא ואבא", "y"], [" - ", ""], ["חומרים חשובים ביותר", "r"]]
+    ];
+    const typeInto = (el, parts, done) => {
+      const p = $("p", el); p.innerHTML = ""; el.classList.add("show");
+      const spans = parts.map(([t, c]) => { const s = document.createElement(c === "br" ? "br" : "span"); if (c && c !== "br") s.className = c; p.appendChild(s); return [s, c === "br" ? "" : t]; }).filter(([, t]) => t);
+      if (still) { spans.forEach(([s2, t]) => (s2.textContent = t)); done && done(); return; }
+      let k = 0, j = 0;
+      (function tick() {
+        if (!box.isConnected) return;
+        if (k >= spans.length) { done && later(done, 500); return; }
+        const [s2, t] = spans[k]; s2.textContent = t.slice(0, ++j);
+        if (j >= t.length) { k++; j = 0; }
+        later(tick, 42);
+      })();
+    };
+    const b1 = $("#pz-b1", box), b2 = $("#pz-b2", box);
+    later(() => typeInto(b1, LINES[0], () => { b2.classList.add("show", "typing"); later(() => { b2.classList.remove("typing"); typeInto(b2, LINES[1]); }, still ? 0 : 1300); }), still ? 0 : 700);
+    // the countdown: 60 minutes, in real time, the red ring empties as time runs out
+    const arc = $("#pz-arc", box), tm = $("#pz-time", box), C = 2 * Math.PI * 38, t0 = Date.now();
+    arc.style.strokeDasharray = C;
+    const clock = () => {
+      const left = Math.max(0, 3600 - (Date.now() - t0) / 1000);
+      tm.textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
+      arc.style.strokeDashoffset = C * (1 - left / 3600);
+    };
+    // the sound wave
+    const wave = $("#pz-wave", box), NB = 64;
+    wave.innerHTML = Array.from({ length: NB }, () => "<i></i>").join("");
+    const bars = $$("i", wave);
+    let boost = 0;
+    // the locks: each tap opens one, with a xylophone note; when all seven are open, the screen celebrates
+    const NOTES = [60, 62, 64, 67, 69, 72, 76];
+    const locks = $$(".pz-lock", box), hint = $("#pz-hint", box);
+    let opened = 0;
+    locks.forEach((b) => b.addEventListener("click", () => {
+      if (b.classList.contains("open")) return;
+      b.classList.add("open"); opened++; boost = 1;
+      Sound.note("xylo", NOTES[Number(b.dataset.i)], { when: Sound.now() + 0.01, gain: 0.6 });
+      sparks(b, 18);
+      if (opened === POSTER_LOCKS) {
+        hint.textContent = "כל המנעולים נפתחו! עכשיו בוחרים תחנה למטה"; hint.classList.add("win"); box.classList.add("won");
+        [72, 76, 79, 84].forEach((n, q) => Sound.note("xylo", n, { when: Sound.now() + 0.15 + q * 0.1, gain: 0.55 }));
+        locks.forEach((l2) => sparks(l2, 10));
+        later(() => { locks.forEach((l2) => l2.classList.remove("open")); opened = 0; box.classList.remove("won"); hint.classList.remove("win"); hint.textContent = "הקישו על המנעולים"; }, 6000);
+      } else hint.textContent = `נפתחו ${opened} מתוך ${POSTER_LOCKS}`;
+    }));
+    // embers rising from the bottom of the poster
+    const cv = $("#pz-embers", box), cx = cv.getContext("2d");
+    let W = 0, H = 0, dpr = 1;
+    const fit = () => { const r = box.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    fit(); window.addEventListener("resize", fit);
+    const em = [];
+    const spawn = (x, y, burst) => em.push({ x, y, vx: (Math.random() - 0.5) * (burst ? 160 : 18), vy: -(burst ? 60 + Math.random() * 160 : 18 + Math.random() * 40), life: 1, d: burst ? 0.9 + Math.random() * 0.6 : 3 + Math.random() * 4, r: 0.8 + Math.random() * 1.8 });
+    function sparks(el, n) { const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(); for (let q = 0; q < n; q++) spawn(r.left - b.left + r.width / 2, r.top - b.top + r.height / 2, true); }
+    let prev = performance.now();
+    (function frame(now) {
+      if (!box.isConnected) { window.removeEventListener("resize", fit); return; }
+      const dt = Math.min(0.05, (now - prev) / 1000); prev = now; const t = now / 1000;
+      clock();
+      boost *= Math.pow(0.15, dt);
+      bars.forEach((b, q) => {
+        const x = q / (NB - 1), env = Math.pow(Math.sin(Math.PI * x), 1.4);
+        const v = still ? 0.5 : 0.35 + 0.35 * Math.sin(t * 5.3 + q * 0.7) * Math.sin(t * 2.1 + q * 0.23) + 0.3 * Math.sin(t * 9 + q * 1.9);
+        b.style.transform = `scaleY(${Math.max(0.06, env * (0.25 + Math.abs(v) * (0.75 + boost)))})`;
+      });
+      if (!still && em.length < 70 && Math.random() < 0.5) spawn(Math.random() * W, H * (0.75 + Math.random() * 0.25), false);
+      cx.clearRect(0, 0, W, H);
+      for (let q = em.length - 1; q >= 0; q--) {
+        const e = em[q]; e.life -= dt / e.d; if (e.life <= 0) { em.splice(q, 1); continue; }
+        e.x += (e.vx + Math.sin(t * 2 + q) * 8) * dt; e.y += e.vy * dt; e.vy += (e.d < 2 ? 120 : -4) * dt;
+        const a = Math.min(1, e.life * 1.6);
+        cx.fillStyle = `rgba(255,${150 + Math.floor(60 * e.life)},60,${a})`; cx.shadowColor = "#ff8a2a"; cx.shadowBlur = 6;
+        cx.beginPath(); cx.arc(e.x, e.y, e.r, 0, Math.PI * 2); cx.fill();
+      }
+      cx.shadowBlur = 0;
+      requestAnimationFrame(frame);
+    })(prev);
+  }
   function renderHome(app) {
     const s = DATA.site;
     const words = String(s.title).split(" - ");
     app.innerHTML = `${topbar(false)}
       <main class="wrap">
-        <section class="hero">
-          ${words[1] ? `<div class="hero-kicker"><span class="rec-dot"></span><span>${esc(words.slice(1).join(" - "))}</span></div>` : ""}
-          <h1><span class="gold">${esc(words[0])}</span></h1>
-          <div class="hero-line" aria-hidden="true"></div>
+        ${posterHero()}
+        <section class="hero hero-under-poster">
+          <h1 class="sr-only">${esc(words[0])}</h1>
           <p>${esc(s.tagline)}</p>
           <div class="strip" role="group" aria-label="השמעת צליל מכל תחנה">
             ${DATA.units.map((u, i) => `<button type="button" data-unit="${esc(u.gameType)}" data-g="${esc(u.gameType)}" aria-label="${esc(u.studentTitle || u.title)}: השמעת צליל">${i + 1}</button>`).join("")}
@@ -346,6 +449,7 @@
         <footer class="foot"><span>${esc(s.credit)}</span><a href="#/t">${esc(s.teacherLink)}</a></footer>
       </main>`;
     bindLogout(app);
+    bindPoster(app);
     Sound.preload(["perc:b5-motif1-long", "vc-spic", "solo-vln", "vib", "perc:surdo", "perc:agogo-hi", "perc:agogo-lo", "perc:ride"]);
     $$(".strip button", app).forEach((b) => {
       b.addEventListener("pointerdown", () => {
