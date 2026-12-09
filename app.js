@@ -1646,7 +1646,7 @@
         });
         cx.globalCompositeOperation = "source-over";
       }
-      // obstacles, far ones first: a traffic cone, a striped barrier with a blinking lamp, a neon block
+      // obstacles, far ones first: a traffic cone, a striped barrier, a neon block
       const items = [];
       rows.forEach((r) => { if (r.type !== "lane") items.push({ r, o: null, p: P(r.tb) }); else r.lanes.forEach((o) => items.push({ r, o, p: P(r.tb) })); });
       items.sort((a2, b2) => b2.p - a2.p).forEach(({ r, o, p }) => {
@@ -1702,9 +1702,6 @@
           cx.fillStyle = "#E5A93C";
           for (let q = -6; q < 8; q++) { cx.beginPath(); const sx = ox - bw / 2 + q * bh * 0.9; cx.moveTo(sx, by + bh); cx.lineTo(sx + bh * 0.45, by + bh); cx.lineTo(sx + bh * 0.45 + bh, by); cx.lineTo(sx + bh, by); cx.fill(); }
           cx.restore();
-          const blink = Math.sin(n * 12) > 0;
-          cx.shadowColor = "#ff2a2a"; cx.shadowBlur = blink ? 16 : 4; cx.fillStyle = blink ? "#ff4040" : "#6e1414"; // a red warning lamp, so it never looks like a coin
-          cx.beginPath(); cx.arc(ox, by - u * 0.15, u * 0.14, 0, Math.PI * 2); cx.fill(); cx.shadowBlur = 0;
         } else {
           const sz = u * 1.2, bx = ox - sz / 2, by = oy - sz * 1.15, d = sz * 0.28;
           cx.shadowColor = "#E0263A"; cx.shadowBlur = 14;
