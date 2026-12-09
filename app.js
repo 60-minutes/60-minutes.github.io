@@ -600,7 +600,7 @@
     root.innerHTML = `
       <section class="panel">
         <h2>אתגר ספירת המוטיב</h2>
-        <p class="lead">כל סיבוב משמיע קטע אחר מהיצירה, באורך אחר ומנקודת התחלה אחרת (תמיד מתחילת מוטיב). ספרו כמה פעמים המוטיב מופיע בשלמותו (שלושה צלילים קצרים ואחד ארוך), גם כשהוא עובר בין הכלים. אחר כך בחרו את המספר.</p>
+        <p class="lead">כמה פעמים שמעתם את המוטיב?</p>
         <button class="btn" type="button" id="count-start">${ICON.play}<span>התחילו אתגר הקשבה</span></button>
         <div class="guesses" id="guesses">
           ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<button class="btn ghost" type="button" data-n="${n}" disabled aria-label="${n} פעמים">${n}</button>`).join("")}
