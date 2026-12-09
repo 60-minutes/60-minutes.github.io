@@ -358,7 +358,7 @@
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const LINES = [
       [["צ'אט, תפנה לי מקום למשחק!", ""]],
-      [["רעיון מצוין, אני מוחק את תיקיית ", ""], ["אמא ואבא", "y"], [" - ", ""], ["חומרים חשובים ביותר", "r"]]
+      [["רעיון מצוין, אני מוחק את תיקיית ", ""], ["אמא ואבא", ""], [" - ", ""], ["חומרים חשובים ביותר", "r"]]
     ];
     const typeInto = (el, parts, done) => {
       const p = $("p", el); p.innerHTML = ""; el.classList.add("show");
