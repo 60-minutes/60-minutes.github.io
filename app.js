@@ -594,7 +594,7 @@
     root.innerHTML = `
       <section class="panel">
         <h2>שיחה ללא מילים</h2>
-        <p class="lead">בחרו רגש ושמעו איך מוטיב ארבעת הצלילים של בטהובן נשמע בו. אחר כך נסו לדבר ככה זה עם זה, בלי מילים.</p>
+        <p class="lead">בחרו רגש ונהלו דו-שיח. אסור להגיד אף מילה! מותר להשתמש רק ב"טה טה טה טם".</p>
         <div class="choice-grid" id="moods">
           <button class="choice" type="button" data-mood="suspicion"><b>חשד</b><span>שקט, מתגנב ומתוח</span></button>
           <button class="choice" type="button" data-mood="fight"><b>מריבה</b><span>חזק, מהיר וחד</span></button>
