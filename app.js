@@ -66,6 +66,27 @@
     }
     const context = ensure;
     function now() { return ctx ? ctx.currentTime : 0; }
+    // "heard time": the point of the music that comes out of the speaker at a given moment, on the same clock
+    // as the notes are scheduled on. Phones (and above all Bluetooth earphones) play sound 50-250 ms after the
+    // audio clock, so a tap has to be compared with what the child HEARS, not with the clock.
+    // With an event, it uses the moment the finger touched the screen, even if the page was busy for a moment.
+    function heard(ev) {
+      if (!ctx) return 0;
+      const pnow = performance.now();
+      let tMs = ev && ev.timeStamp > 0 && ev.timeStamp <= pnow + 5 ? ev.timeStamp : pnow; // old Safari gave epoch time
+      if (pnow - tMs > 500) tMs = pnow;
+      const lat = ctx.outputLatency || ctx.baseLatency || 0;
+      const byClock = ctx.currentTime - lat - (pnow - tMs) / 1000;
+      try {
+        const o = ctx.getOutputTimestamp && ctx.getOutputTimestamp();
+        if (o && o.contextTime > 0 && o.performanceTime > 0) {
+          const v = o.contextTime + (tMs - o.performanceTime) / 1000;
+          // trust it only when it is sensible (some browsers report a stale stamp)
+          if (Math.abs(v - byClock) < 0.35) return Math.min(v, byClock + lat);
+        }
+      } catch (e) {}
+      return byClock;
+    }
 
     function fetchRaw(url) {
       if (!url) return Promise.resolve(null);
@@ -186,6 +207,8 @@
       } catch (e) {}
     }
     function unlock(ev) {
+      // already running: nothing to do (this runs on every touch, so it must stay cheap)
+      if (ctx && ctx.state === "running" && silent && !silent.paused) return;
       if (!sessionSet) {
         sessionSet = true;
         try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {}
@@ -212,19 +235,24 @@
       const all = Promise.all([run].concat(Array.from(decoded.values())));
       return Promise.race([all, new Promise((r) => setTimeout(r, 3000))]);
     }
-    return { context, now, perc, note, playUrl, preload, stopAll, setOverrides, bus, url: percUrl, settled };
+    return { context, now, heard, perc, note, playUrl, preload, stopAll, setOverrides, bus, url: percUrl, settled };
   })();
 
   /* step scheduler (Web Audio clock, so rhythms stay tight on phones too) */
   const loops = new Set();
   function makeLoop(onStep) {
-    let timer = null, next = 0, i = 0;
+    let timer = null, next = 0, i = 0, ahead = 0.15, lastTick = 0;
     function tick() {
       const c = Sound.context();
+      // a busy phone runs the timer late: then plan further ahead (up to 0.35 s) so no note comes late or gets dropped
+      const p = performance.now();
+      if (lastTick && p - lastTick > 70) ahead = Math.min(0.35, Math.max(ahead, (p - lastTick) / 1000 + 0.08));
+      lastTick = p;
       // if the browser paused the timer (busy tablet, screen lock), skip the missed steps instead of
       // firing them all at once, which garbles the rhythm
       while (next < c.currentTime - 0.03) { next += onStep(i, -1); i++; }
-      while (next < c.currentTime + 0.15) { const at = next; next += onStep(i, at); loop.grid = { t0: at - (c.outputLatency || c.baseLatency || 0), beat0: i % 5 }; i++; }
+      // grid.t0 is on the audio clock; compare it with Sound.heard(), which already allows for the speaker delay
+      while (next < c.currentTime + ahead) { const at = next; next += onStep(i, at); loop.grid = { t0: at, beat0: i % 5 }; i++; }
     }
     let wanted = false, gen = 0;
     const loop = {
@@ -234,7 +262,7 @@
         wanted = true; const my = ++gen; clearInterval(timer); timer = null;
         Sound.settled().then(() => {
           if (!wanted || my !== gen) return;
-          next = Sound.context().currentTime + 0.1; i = 0; timer = setInterval(tick, 25); tick();
+          next = Sound.context().currentTime + 0.1; i = 0; lastTick = 0; timer = setInterval(tick, 25); tick();
         });
       },
       stop() { wanted = false; gen++; clearInterval(timer); timer = null; },
@@ -243,7 +271,9 @@
     loops.add(loop);
     return loop;
   }
-  function atTime(t, fn) { later(fn, Math.max(0, (t - Sound.now()) * 1000)); }
+  // runs fn when the note scheduled at audio time t is HEARD (phones play sound a little after the audio clock),
+  // so lit beats and counters on the screen match the music
+  function atTime(t, fn) { later(fn, Math.max(0, (t - Sound.heard()) * 1000)); }
   function stopEverything() { loops.forEach((l) => l.stop()); loops.clear(); clearTimers(); Sound.stopAll(); }
 
   /* ---------------- data ---------------- */
@@ -439,9 +469,12 @@
       } else hint.textContent = `נפתחו ${opened} מתוך ${POSTER_LOCKS}`;
     }));
     function sparks() {}
-    let prev = performance.now();
+    let prev = performance.now(), seen = true;
+    // the poster animates only while it is on the screen (phones: no work for it while scrolling the stations)
+    if (window.IntersectionObserver) new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; }).observe(box);
     (function frame(now) {
       if (!box.isConnected) return;
+      if (!seen) { prev = now; requestAnimationFrame(frame); return; }
       const dt = Math.min(0.05, (now - prev) / 1000); prev = now; const t = now / 1000;
       clock();
       boost *= Math.pow(0.15, dt);
@@ -1197,9 +1230,15 @@
     // vector bee on canvas
     const cv = $("#bee", root), cx = cv.getContext("2d");
     let x = 0.2, dir = 1, raf = 0, last = 0;
-    function size() { const r = window.devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = 200 * r; cx.setTransform(r, 0, 0, r, 0, 0); }
+    // at most 2x sharpness (a 3x phone screen gains nothing visible and draws more than twice the pixels);
+    // phones fire "resize" while scrolling (the address bar), so redraw the canvas only when its width changed
+    let sizedW = 0;
+    function size() { const w = cv.clientWidth; if (w === sizedW) return; sizedW = w; const r = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(w * r); cv.height = 200 * r; cx.setTransform(r, 0, 0, r, 0, 0); }
     size(); window.addEventListener("resize", size);
+    let onScreen = true;
+    if (window.IntersectionObserver) new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }).observe(cv);
     function draw(ts) {
+      if (!onScreen) { last = 0; raf = requestAnimationFrame(draw); return; }
       const w = cv.clientWidth, h = 200;
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
       if (loop.running) { x += dir * dt * (Number(tempo.value) / 520); if (x > 0.92) dir = -1; if (x < 0.08) dir = 1; }
@@ -1504,10 +1543,10 @@
       if (loop.running) { loop.stop(); countBox.hidden = true; $$("#beats .beat", root).forEach((b) => b.classList.remove("now")); tg.innerHTML = `${ICON.play}<span>הפעילו</span>`; }
       else { if (dloop.running) $("#d-start", root).click(); loop.start(); tg.innerHTML = `${ICON.stop}<span>עצרו</span>`; }
     });
-    $("#tap", root).addEventListener("pointerdown", () => {
+    $("#tap", root).addEventListener("pointerdown", (e) => {
       Sound.perc("claves", { gain: 0.8 });
       if (!loop.running) return;
-      const t = Sound.now();
+      const t = Sound.heard(e); // the moment of the touch, against what was heard at that moment
       let best = null;
       beatsLog.forEach((b) => { if (!best || Math.abs(b.t - t) < Math.abs(best.t - t)) best = b; });
       if (best && best.acc && Math.abs(best.t - t) < 0.17) { score += 10; $("#score", root).textContent = score; taskDone("tap"); }
@@ -1528,12 +1567,28 @@
     // a jump or a duck lasts about two beats and holds in the air (or low) most of that time, so it is easy to clear an obstacle
     const actLen = () => Math.max(0.75, bdNow * 2);
     const actEnv = (a) => a < 0 || a >= 1 ? 0 : a < 0.18 ? Math.sin((Math.PI / 2) * a / 0.18) : a > 0.82 ? Math.sin((Math.PI / 2) * (1 - a) / 0.18) : 1;
-    function size() { const r = window.devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); }
+    // drawing quality adapts to the device: at most 2x sharpness; if the game still runs slowly (an older phone),
+    // it lowers the sharpness and then turns off the soft glows, so the road keeps moving smoothly with the music
+    let scale = Math.min(2, window.devicePixelRatio || 1), sizedW = 0, lite = false;
+    function size(force) { const w = cv.clientWidth; if (!force && w === sizedW) return; sizedW = w; cv.width = Math.round(w * scale); cv.height = Math.round(H * scale); cx.setTransform(scale, 0, 0, scale, 0, 0); }
     size(); window.addEventListener("resize", size);
+    try {
+      const sb = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
+      Object.defineProperty(cx, "shadowBlur", { get() { return sb.get.call(cx); }, set(v) { sb.set.call(cx, lite ? 0 : v); } });
+    } catch (e) {}
+    let perfN = 0, perfSum = 0, perfLast = 0;
+    function watchSpeed() {
+      const p = performance.now(), d = perfLast ? p - perfLast : 0; perfLast = p;
+      if (!running || !d || d > 250) { perfN = perfSum = 0; return; }
+      perfN++; perfSum += d;
+      if (perfN < 45) return;
+      const avg = perfSum / perfN; perfN = perfSum = 0;
+      if (avg < 24) return;
+      if (scale > 1) { scale = Math.max(1, scale - 0.5); size(true); } else lite = true;
+    }
     $$("#lvl .chip", root).forEach((c) => c.addEventListener("click", () => { diff = c.dataset.d; $$("#lvl .chip", root).forEach((x) => x.classList.toggle("on", x === c)); }));
     // the time the player hears now (the speaker plays a little after the audio clock)
-    const lat = () => { const c = Sound.context(); return c ? c.outputLatency || c.baseLatency || 0 : 0; };
-    const heard = () => { const c = Sound.context(); return c ? c.currentTime - lat() : 0; };
+    const heard = (ev) => Sound.heard(ev);
     const laneAt = (t) => { let l = 1; laneLog.forEach(([tt, ll]) => { if (tt <= t) l = ll; }); return l; };
 
     const dloop = makeLoop((i, t) => {
@@ -1546,7 +1601,7 @@
       const bd = 60 / bpmNow; bdNow = bd;
       const beat = i % 5, bar = Math.floor(i / 5), acc = beat === 0 || beat === 3;
       if (t < 0) return bd;
-      rows.forEach((r) => { if (r.k === i) r.tb = t - lat(); }); // the exact time, now that this beat is scheduled
+      rows.forEach((r) => { if (r.k === i) r.tb = t; }); // the exact time, now that this beat is scheduled
       if (bar === 0) {
         // one count-in bar, then the music comes in
         Sound.perc("count-" + (beat + 1), { when: t, gain: 1 });
@@ -1566,22 +1621,22 @@
         if (rowCount > 3 && Math.random() < 0.3) {
           // the coin sits in one lane: jump (or duck) in that lane to get it
           const coin = rand(3);
-          rows.push({ k, tb: t + AHEAD * bd - lat(), type: Math.random() < 0.5 ? "jump" : "duck", lanes: [], coin, done: false, ok: false });
+          rows.push({ k, tb: t + AHEAD * bd, type: Math.random() < 0.5 ? "jump" : "duck", lanes: [], coin, done: false, ok: false });
           freeLast = coin;
           return bd;
         }
         const others = [0, 1, 2].filter((l) => l !== freeLast);
         const free = others[rand(others.length)];
         const blocked = DIFF[diff].block === 1 ? [freeLast] : [0, 1, 2].filter((l) => l !== free);
-        rows.push({ k, tb: t + AHEAD * bd - lat(), type: "lane", lanes: blocked.map((l) => ({ l, kind: rand(3) })), done: false, ok: false });
+        rows.push({ k, tb: t + AHEAD * bd, type: "lane", lanes: blocked.map((l) => ({ l, kind: rand(3) })), done: false, ok: false });
         freeLast = free;
       }
       return bd;
     });
-    function steer(d) {
+    function steer(d, ev) {
       if (!running) return;
       const nl = Math.max(0, Math.min(LANES - 1, lane + d)); if (nl === lane) return;
-      const n = heard(); laneFrom = lane; lane = nl; laneT = n; laneLog.push([n, nl]); if (laneLog.length > 40) laneLog.shift();
+      const n = heard(ev); laneFrom = lane; lane = nl; laneT = n; laneLog.push([n, nl]); if (laneLog.length > 40) laneLog.shift();
     }
     // ---- the look: a night road in perspective, lit in gold, with a camera that follows the car ----
     const stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.2 + 0.2, tw: Math.random() * 6 }));
@@ -1711,9 +1766,13 @@
         cx.restore();
       }
     }
+    // the road is drawn only while it is on the screen: scrolled away (to the clapping game above), it costs nothing
+    let onScreen = true;
+    if (window.IntersectionObserver) new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }).observe(cv);
     function draw() {
+      if (!onScreen && !running) { raf = requestAnimationFrame(draw); return; }
       const w = cv.clientWidth, n = heard(), bd = bdNow;
-      const dt = Math.max(0, Math.min(0.05, n - prevN)) || 0.016; prevN = n;
+      const dt = Math.max(0, Math.min(0.05, n - prevN)) || 0.016; prevN = n; watchSpeed();
       const span = AHEAD * bd, P = (tb) => (tb - n) / span;
       // the car slides to its lane, the camera follows it part of the way
       const k = running ? Math.min(1, (n - laneT) / 0.12) : 1, ease = 1 - Math.pow(1 - k, 3);
@@ -2132,35 +2191,42 @@
       running = true; cv.style.touchAction = "none"; dloop.start(); dbtn.innerHTML = `${ICON.stop}<span>עצרו</span>`;
     });
     // lane 0 is on the right: "right" moves toward lane 0
-    $("#go-r", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(-1); });
-    $("#go-l", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(1); });
-    function jump() { if (!running) return; const n = heard(); if (n - jumpT < actLen() * 0.5) return; jumpT = n; duckT = -9; }
-    function duck() { if (!running) return; const n = heard(); if (n - duckT < actLen() * 0.5) return; duckT = n; jumpT = -9; }
+    $("#go-r", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(-1, e); });
+    $("#go-l", root).addEventListener("pointerdown", (e) => { e.preventDefault(); steer(1, e); });
+    function jump(ev) { if (!running) return; const n = heard(ev); if (n - jumpT < actLen() * 0.5) return; jumpT = n; duckT = -9; }
+    function duck(ev) { if (!running) return; const n = heard(ev); if (n - duckT < actLen() * 0.5) return; duckT = n; jumpT = -9; }
     // a finger swipe on the screen: right, left, up (jump), down (duck). The move counts as soon as the finger has gone far enough.
     // The finger can stay on the screen: after each move the count starts again from where the finger is now
     let swp = null;
-    cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); swp = { x: e.clientX, y: e.clientY, used: false }; });
-    cv.addEventListener("pointermove", (e) => {
+    cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); swp = { x: e.clientX, y: e.clientY, used: false, ts0: e.timeStamp }; });
+    cv.addEventListener("pointermove", (ev) => {
       if (!swp) return;
+      // phones bundle the finger's samples into one event per frame: look at each sample, so the move counts at
+      // the moment the finger really got far enough, not a frame (or a busy moment) later
+      const list = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
+      const lim = swp.used ? 75 : 24;
+      const e = list.find((q) => Math.max(Math.abs(q.clientX - swp.x), Math.abs(q.clientY - swp.y)) >= lim) || ev;
       const dx = e.clientX - swp.x, dy = e.clientY - swp.y;
       // the first move needs a short slide; each further move without lifting needs a long slide and a short pause, so the car changes one lane at a time
       if (Math.max(Math.abs(dx), Math.abs(dy)) < (swp.used ? 75 : 24)) return;
       if (swp.used && performance.now() - swp.t < 220) return;
+      // a quick flick right after touching down counts from the touch itself (that is when the child meant the beat)
+      const at = !swp.used && e.timeStamp - swp.ts0 < 200 ? { timeStamp: swp.ts0 } : e;
       swp.used = true; swp.x = e.clientX; swp.y = e.clientY; swp.t = performance.now();
-      if (Math.abs(dy) > Math.abs(dx)) { if (dy < 0) jump(); else duck(); } else steer(dx > 0 ? -1 : 1);
+      if (Math.abs(dy) > Math.abs(dx)) { if (dy < 0) jump(at); else duck(at); } else steer(dx > 0 ? -1 : 1, at);
     });
     cv.addEventListener("pointerup", (e) => {
       // a short tap without a swipe: change lane toward the side that was tapped
-      if (swp && !swp.used) { const r = cv.getBoundingClientRect(); steer(e.clientX - r.left > r.width / 2 ? -1 : 1); }
+      if (swp && !swp.used) { const r = cv.getBoundingClientRect(); steer(e.clientX - r.left > r.width / 2 ? -1 : 1, e); }
       swp = null;
     });
     cv.addEventListener("pointercancel", () => { swp = null; });
     const kd = (e) => {
       if (!running || e.repeat || e.target.tagName === "INPUT") return;
-      if (e.key === "ArrowRight") { e.preventDefault(); steer(-1); }
-      if (e.key === "ArrowLeft") { e.preventDefault(); steer(1); }
-      if (e.key === "ArrowUp") { e.preventDefault(); jump(); }
-      if (e.key === "ArrowDown") { e.preventDefault(); duck(); }
+      if (e.key === "ArrowRight") { e.preventDefault(); steer(-1, e); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); steer(1, e); }
+      if (e.key === "ArrowUp") { e.preventDefault(); jump(e); }
+      if (e.key === "ArrowDown") { e.preventDefault(); duck(e); }
     };
     const ku = () => {};
     window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
@@ -2215,7 +2281,9 @@
     const eMsg = $("#e-msg", root), nMsg = $("#n-msg", root);
     bars.forEach((b) => b.addEventListener("pointerdown", () => {
       const i = Number(b.dataset.i);
-      sound(i, Sound.now());
+      // a tap: sound now and the bar goes down under the finger at once (not when the speaker plays it)
+      Sound.note("vib", NOTES[i].m, { gain: 0.85, dur: 0.75, release: 0.6 });
+      b.classList.add("hit"); later(() => b.classList.remove("hit"), 140);
       if (!inTurn && !echo.length && ++freeN >= 5) taskDone("free");
       if (inTurn) { mine.push(i); nMsg.className = "status"; nMsg.textContent = mine.map((x) => NOTES[x].n).join(" - "); return; }
       if (echo.length) {

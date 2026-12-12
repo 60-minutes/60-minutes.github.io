@@ -168,7 +168,7 @@ img { max-width: 100%; display: block; }
   background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
   transition: border-color .3s, background .3s;
 }
-.stations a:hover { border-color: rgba(229, 169, 60, .4); background: var(--glass-2); }
+@media (hover: hover) { .stations a:hover { border-color: rgba(229, 169, 60, .4); background: var(--glass-2); } }
 .stations .num {
   width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   border: 1px solid var(--accent); color: var(--accent);
@@ -186,7 +186,7 @@ img { max-width: 100%; display: block; }
   display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; align-items: center;
 }
 .foot a { font-weight: 500; color: var(--gold); min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
-.foot a:hover { color: var(--gold-soft); }
+@media (hover: hover) { .foot a:hover { color: var(--gold-soft); } }
 
 /* ---------- unit page ---------- */
 .unit-head { padding: 30px 0 22px; margin-bottom: 24px; position: relative; }
@@ -244,13 +244,13 @@ img { max-width: 100%; display: block; }
   box-shadow: 0 10px 30px -10px rgba(229, 169, 60, .55), inset 0 1px 0 rgba(255, 255, 255, .5);
   transition: transform .25s var(--ease), box-shadow .3s, background .3s, opacity .3s;
 }
-.btn:hover { box-shadow: 0 14px 36px -10px rgba(229, 169, 60, .7), inset 0 1px 0 rgba(255, 255, 255, .5); }
+@media (hover: hover) { .btn:hover { box-shadow: 0 14px 36px -10px rgba(229, 169, 60, .7), inset 0 1px 0 rgba(255, 255, 255, .5); } }
 .btn:active { transform: scale(.97); }
 .btn.ghost {
   background: var(--glass); color: var(--text); border: 1px solid var(--glass-border); box-shadow: none;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
-.btn.ghost:hover { background: var(--glass-2); border-color: rgba(229, 169, 60, .4); }
+@media (hover: hover) { .btn.ghost:hover { background: var(--glass-2); border-color: rgba(229, 169, 60, .4); } }
 .btn.on { background: var(--gold-dim); color: var(--gold-soft); border: 1px solid var(--gold); box-shadow: 0 0 22px -12px var(--gold); }
 .btn.big { min-height: 62px; font-size: 19px; width: 100%; }
 .btn:disabled { opacity: .4; cursor: default; transform: none; }
@@ -266,7 +266,7 @@ img { max-width: 100%; display: block; }
   border: 1px solid var(--glass-border); background: var(--glass);
   transition: border-color .3s, background .3s, box-shadow .3s;
 }
-.choice:hover { border-color: rgba(229, 169, 60, .4); }
+@media (hover: hover) { .choice:hover { border-color: rgba(229, 169, 60, .4); } }
 .choice b { display: block; font-size: 17px; }
 .choice span { font-size: 14px; color: var(--text-dim); }
 .choice.on { border-color: var(--gold); background: var(--gold-dim); box-shadow: 0 0 24px -10px var(--gold); }
@@ -352,7 +352,7 @@ canvas.stage { width: 100%; display: block; border-radius: 14px; background: rgb
   min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer; font-weight: 500;
   border: 1px solid var(--glass-border); background: var(--glass); color: var(--text);
 }
-.chip:hover { border-color: rgba(229, 169, 60, .4); }
+@media (hover: hover) { .chip:hover { border-color: rgba(229, 169, 60, .4); } }
 /* a chosen option is outlined in gold; filled gold is kept for the one main action ("הפעילו") */
 .chip.on { border-color: var(--gold); background: var(--gold-dim); color: var(--gold-soft); font-weight: 700; box-shadow: 0 0 22px -12px var(--gold); }
 .syl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -486,14 +486,14 @@ details summary { color: var(--gold-soft); }
 }
 .seg button b { font-size: 16px; font-weight: 700; color: var(--text); }
 .seg button small { font-size: 13px; }
-.seg button:hover { border-color: rgba(229, 169, 60, .3); }
+@media (hover: hover) { .seg button:hover { border-color: rgba(229, 169, 60, .3); } }
 .seg button.on { border-color: var(--gold); background: var(--gold-dim); color: var(--gold-soft); box-shadow: 0 0 26px -12px var(--gold); }
 .seg button.on b { color: var(--gold-soft); }
 .btn.tap {
   min-height: 84px; background: transparent; color: var(--gold-soft); box-shadow: none;
   border: 1.5px dashed rgba(229, 169, 60, .55);
 }
-.btn.tap:hover { background: var(--gold-dim); box-shadow: none; }
+@media (hover: hover) { .btn.tap:hover { background: var(--gold-dim); box-shadow: none; } }
 .btn.tap:active { background: var(--gold-dim); border-style: solid; }
 .beat-spacer { flex: 1 1 0; max-width: 96px; } /* 3 + 2: an empty box-wide space between beat 3 and beat 4 */
 
@@ -659,4 +659,24 @@ details summary { color: var(--gold-soft); }
   .qe-row { grid-template-columns: 24px 1fr auto; }
   .qe-q { grid-column: 2 / 4; }
   .qe-a { grid-column: 2 / 3; }
+}
+
+/* ---------- phones and tablets (Dec 2026): smooth taps, no zoom, no lag ---------- */
+html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* buttons and game pads: a long press does not select text or open the iPhone callout menu */
+button, .btn, .chip, .choice, .navlink, .strip button, .xylo button, .bingo button, canvas.stage, summary {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* iPhone zooms the page in when a text field is smaller than 16px */
+.lb-fields input, .qe-q textarea, .qe-a input, .syl input { font-size: 16px; }
+@media (hover: none), (pointer: coarse) {
+  /* the film grain stays, but as one still screen-sized layer: the moving 3x3-screen layer cost phones
+     most of their graphics power and made taps and the games stutter */
+  .grain { inset: 0; width: 100%; height: 100%; animation: none; }
+  /* glass blur behind every panel and button is heavy on phones; the dark stage behind them is plain,
+     so a slightly stronger glass colour looks the same */
+  .panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .025)); }
+  .btn.ghost, .hero-kicker { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 10, 12, .97); }
+  .hero h1 { filter: none; }
 }
